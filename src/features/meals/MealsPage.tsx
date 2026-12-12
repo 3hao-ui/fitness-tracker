@@ -228,6 +228,17 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
     [searchQuery, selectedCategory, basisFilter]
   );
 
+  const globalQueryMatchesCount = useMemo(() => {
+    if (
+      filteredPresetFoods.length > 0 ||
+      !searchQuery.trim() ||
+      (selectedCategory === '全部' && basisFilter === 'all')
+    ) {
+      return 0;
+    }
+    return searchPresetFoods(searchQuery, undefined, 'all').length;
+  }, [filteredPresetFoods.length, searchQuery, selectedCategory, basisFilter]);
+
   const visiblePresetFoods = useMemo(() => {
     if (showAllLibrary || searchQuery.trim() || selectedCategory !== '全部' || basisFilter !== 'all') {
       return filteredPresetFoods;
@@ -933,14 +944,28 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
                 <p className="text-xs text-slate-500">
                   试试切换筛选条件或换个关键词，也可使用「手动快记」/「AI 识菜」。
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setMode('manual')}
-                  className="mt-1 inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
-                >
-                  <PenLine className="h-3.5 w-3.5" />
-                  去手动快记
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  {globalQueryMatchesCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory('全部');
+                        setBasisFilter('all');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 transition cursor-pointer"
+                    >
+                      在其他分类中找到 {globalQueryMatchesCount} 种「{searchQuery.trim()}」（点击查看全部）
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setMode('manual')}
+                    className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
+                  >
+                    <PenLine className="h-3.5 w-3.5" />
+                    去手动快记
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="space-y-2">

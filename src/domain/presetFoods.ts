@@ -53,7 +53,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-chicken-breast',
     name: '鸡胸肉(生重)',
-    aliases: ['生鸡胸', '生鸡胸肉', '鸡大胸生重'],
+    aliases: ['生鸡胸', '生鸡胸肉', '鸡大胸生重', '鸡胸', '鸡肉'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 200,
@@ -67,7 +67,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-chicken-tenderloin',
     name: '鸡小胸(生重)',
-    aliases: ['生鸡小胸', '鸡柳生重', '鸡里脊生重'],
+    aliases: ['生鸡小胸', '鸡柳生重', '鸡里脊生重', '鸡胸', '鸡肉'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -81,7 +81,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-skinless-chicken-thigh',
     name: '去皮鸡腿肉(生重)',
-    aliases: ['生鸡腿肉', '去皮琵琶腿生重', '生鸡腿'],
+    aliases: ['生鸡腿肉', '去皮琵琶腿生重', '生鸡腿', '鸡腿', '鸡肉'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -95,7 +95,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-lean-beef',
     name: '瘦牛肉/牛霖(生重)',
-    aliases: ['生瘦牛肉', '生牛霖', '生牛肉', '瘦牛肉生重'],
+    aliases: ['生瘦牛肉', '生牛霖', '生牛肉', '瘦牛肉生重', '牛肉'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -109,7 +109,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-beef-shank',
     name: '牛腱子(生重)',
-    aliases: ['生牛腱', '生牛腱子', '金钱腱生重'],
+    aliases: ['生牛腱', '生牛腱子', '金钱腱生重', '牛肉', '酱牛肉生重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -123,7 +123,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-beef-tenderloin',
     name: '牛里脊/菲力(生重)',
-    aliases: ['生牛里脊', '生菲力', '菲力牛排生重', '牛柳生重'],
+    aliases: ['生牛里脊', '生菲力', '菲力牛排生重', '牛柳生重', '牛肉', '牛排'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -137,7 +137,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-beef-sirloin',
     name: '西冷牛排(生重)',
-    aliases: ['生西冷', '沙朗牛排生重', '原切牛排生重'],
+    aliases: ['生西冷', '沙朗牛排生重', '原切牛排生重', '牛肉', '牛排'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 180,
@@ -151,7 +151,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-pork-tenderloin',
     name: '猪里脊(生重)',
-    aliases: ['生猪里脊', '猪通脊生重', '猪小里脊生重'],
+    aliases: ['生猪里脊', '猪通脊生重', '猪小里脊生重', '猪肉', '瘦肉'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -165,7 +165,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-lean-pork',
     name: '瘦猪肉(生重)',
-    aliases: ['生瘦猪肉', '猪后腿瘦肉生重', '猪梅花瘦肉生重'],
+    aliases: ['生瘦猪肉', '猪后腿瘦肉生重', '猪梅花瘦肉生重', '猪肉', '瘦肉'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -179,7 +179,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-lean-lamb',
     name: '瘦羊肉(生重)',
-    aliases: ['生瘦羊肉', '羊后腿瘦肉生重', '生羊肉'],
+    aliases: ['生瘦羊肉', '羊后腿瘦肉生重', '生羊肉', '羊肉'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -193,7 +193,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-salmon',
     name: '三文鱼(生重)',
-    aliases: ['生三文鱼', '大西洋鲑生重', '三文鱼排生重'],
+    aliases: ['生三文鱼', '大西洋鲑生重', '三文鱼排生重', '鱼', '鱼肉'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 120,
@@ -207,7 +207,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-basa-fillet',
     name: '巴沙鱼/龙利鱼柳(生重)',
-    aliases: ['生巴沙鱼', '生龙利鱼', '龙利鱼柳生重', '无刺鱼柳生重'],
+    aliases: ['生巴沙鱼', '生龙利鱼', '龙利鱼柳生重', '无刺鱼柳生重', '鱼', '鱼肉'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -221,7 +221,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-cod',
     name: '真鳕鱼(生重)',
-    aliases: ['生鳕鱼', '大西洋真鳕生重', '鳕鱼排生重'],
+    aliases: ['生鳕鱼', '大西洋真鳕生重', '鳕鱼排生重', '鱼', '鱼肉'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -235,7 +235,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-shrimp',
     name: '鲜虾仁/去壳虾(生重)',
-    aliases: ['生虾仁', '去壳基围虾生重', '青虾仁生重', '鲜虾生重'],
+    aliases: ['生虾仁', '去壳基围虾生重', '青虾仁生重', '鲜虾生重', '虾', '大虾', '基围虾', '虾仁'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -249,7 +249,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-whole-egg',
     name: '全鸡蛋液(生重·去壳)',
-    aliases: ['生鸡蛋', '去壳鸡蛋生重', '全蛋液'],
+    aliases: ['生鸡蛋', '鸡蛋', '煮蛋', '煎蛋', '荷包蛋', '去壳鸡蛋生重', '全蛋液'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 50,
@@ -263,7 +263,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-egg-white',
     name: '纯鸡蛋白(生重)',
-    aliases: ['生蛋清', '巴氏杀菌蛋白液', '蛋白液', '鸡蛋白生重'],
+    aliases: ['生蛋清', '鸡蛋', '鸡蛋清', '蛋白', '蛋清', '巴氏杀菌蛋白液', '蛋白液', '鸡蛋白生重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 100,
@@ -275,11 +275,11 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     sodiumPer100g: 166
   },
 
-  // --- 生重碳水/薯类 (13) ---
+  // --- 生重碳水/薯类 (15) ---
   {
     id: 'raw-white-rice',
-    name: '大米(生重)',
-    aliases: ['生大米', '生白米', '粳米生重', '籼米生重', '大米干重'],
+    name: '大米 / 米饭(生重)',
+    aliases: ['米饭', '生米饭', '米饭生重', '白米饭', '蒸米饭', '大米', '生大米', '生白米', '生米', '粳米生重', '籼米生重', '大米干重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 75,
@@ -292,8 +292,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   },
   {
     id: 'raw-brown-rice',
-    name: '糙米(生重)',
-    aliases: ['生糙米', '糙米干重', '三色糙米生重'],
+    name: '糙米 / 糙米饭(生重)',
+    aliases: ['糙米饭', '杂粮饭', '粗粮饭', '生糙米', '糙米干重', '三色糙米生重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 75,
@@ -306,8 +306,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   },
   {
     id: 'raw-black-rice',
-    name: '黑米(生重)',
-    aliases: ['生黑米', '黑米干重', '紫米生重'],
+    name: '黑米 / 紫米饭(生重)',
+    aliases: ['黑米饭', '紫米饭', '生黑米', '黑米干重', '紫米', '紫米生重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 60,
@@ -319,9 +319,37 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     sodiumPer100g: 7
   },
   {
+    id: 'raw-rolled-oats',
+    name: '纯燕麦片(生重/干)',
+    aliases: ['燕麦', '燕麦片', '麦片', '燕麦粥', '生燕麦', '即食燕麦'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 50,
+    defaultServingLabel: '约5勺(干重)',
+    caloriesPer100g: 377,
+    proteinPer100g: 13.7,
+    carbsPer100g: 66.9,
+    fatPer100g: 6.7,
+    sodiumPer100g: 4
+  },
+  {
+    id: 'raw-wheat-flour',
+    name: '小麦面粉(生重)',
+    aliases: ['面粉', '馒头生重', '包子皮生重', '高筋面粉', '中筋面粉'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 75,
+    defaultServingLabel: '1份(生重)',
+    caloriesPer100g: 344,
+    proteinPer100g: 11.2,
+    carbsPer100g: 73.6,
+    fatPer100g: 1.5,
+    sodiumPer100g: 3
+  },
+  {
     id: 'raw-quinoa',
     name: '藜麦(生重/干)',
-    aliases: ['生藜麦', '三色藜麦干重', '白藜麦'],
+    aliases: ['藜麦', '生藜麦', '三色藜麦干重', '白藜麦'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 50,
@@ -335,7 +363,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-dry-noodles',
     name: '干挂面/面条(生重)',
-    aliases: ['生挂面', '干面条', '无盐挂面生重', '面条干重'],
+    aliases: ['面条', '煮面条', '汤面', '拌面', '拉面', '挂面', '生挂面', '干面条', '无盐挂面生重', '面条干重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 75,
@@ -349,7 +377,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-dry-buckwheat-noodles',
     name: '干荞麦面(生重)',
-    aliases: ['生荞麦面', '黑荞麦面干重', '0脂荞麦面'],
+    aliases: ['荞麦面', '生荞麦面', '黑荞麦面干重', '0脂荞麦面'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 75,
@@ -363,7 +391,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-dry-pasta',
     name: '干意大利面(生重)',
-    aliases: ['生意面', '意面干重', '杜兰小麦意面', '通心粉干重'],
+    aliases: ['意面', '意大利面', '通心粉', '生意面', '意面干重', '杜兰小麦意面', '通心粉干重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 75,
@@ -377,7 +405,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-dry-rice-noodles',
     name: '干米粉/粉丝(生重)',
-    aliases: ['生米粉', '干米线', '龙口粉丝干重', '河粉干重'],
+    aliases: ['米粉', '米线', '粉丝', '河粉', '生米粉', '干米线', '龙口粉丝干重', '河粉干重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 75,
@@ -391,7 +419,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-sweet-potato',
     name: '红薯/地瓜(生重)',
-    aliases: ['生红薯', '生地瓜', '生番薯', '蜜薯生重'],
+    aliases: ['红薯', '地瓜', '烤红薯', '蒸红薯', '生红薯', '生地瓜', '生番薯', '蜜薯生重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -405,7 +433,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-purple-potato',
     name: '紫薯(生重)',
-    aliases: ['生紫薯', '生紫地瓜'],
+    aliases: ['紫薯', '生紫薯', '生紫地瓜'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -419,7 +447,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-potato',
     name: '土豆/马铃薯(生重)',
-    aliases: ['生土豆', '生马铃薯', '洋芋生重'],
+    aliases: ['土豆', '马铃薯', '生土豆', '生马铃薯', '洋芋生重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 180,
@@ -433,7 +461,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-yam',
     name: '铁棍山药(生重)',
-    aliases: ['生山药', '怀山药生重', '淮山生重'],
+    aliases: ['山药', '生山药', '怀山药生重', '淮山生重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -447,7 +475,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-sweet-corn',
     name: '甜玉米粒(生重)',
-    aliases: ['生玉米', '生玉米粒', '水果玉米生重'],
+    aliases: ['玉米', '甜玉米', '生玉米', '生玉米粒', '水果玉米生重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -459,11 +487,11 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     sodiumPer100g: 15
   },
 
-  // --- 生重备赛蔬菜 (5) ---
+  // --- 生重备赛蔬菜 (15) ---
   {
     id: 'raw-broccoli',
     name: '西兰花(生重)',
-    aliases: ['生西兰花', '绿菜花生重'],
+    aliases: ['西兰花', '西蓝花', '生西兰花', '绿菜花生重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -477,7 +505,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-asparagus',
     name: '芦笋(生重)',
-    aliases: ['生芦笋', '绿芦笋生重'],
+    aliases: ['芦笋', '生芦笋', '绿芦笋生重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 120,
@@ -491,7 +519,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-spinach',
     name: '菠菜(生重)',
-    aliases: ['生菠菜', '鲜菠菜生重'],
+    aliases: ['菠菜', '生菠菜', '鲜菠菜生重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 150,
@@ -505,7 +533,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-button-mushroom',
     name: '口蘑/白蘑菇(生重)',
-    aliases: ['生口蘑', '双孢菇生重', '白蘑菇生重'],
+    aliases: ['口蘑', '蘑菇', '生口蘑', '双孢菇生重', '白蘑菇生重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 100,
@@ -519,7 +547,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   {
     id: 'raw-bell-pepper',
     name: '彩椒/青椒(生重)',
-    aliases: ['生彩椒', '生青椒', '甜椒生重', '灯笼椒生重'],
+    aliases: ['彩椒', '青椒', '生彩椒', '生青椒', '甜椒生重', '灯笼椒生重'],
     category: '备赛生重食材',
     weightBasis: 'raw',
     defaultServingGrams: 120,
@@ -529,6 +557,146 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     carbsPer100g: 5.8,
     fatPer100g: 0.2,
     sodiumPer100g: 3
+  },
+  {
+    id: 'raw-cucumber',
+    name: '黄瓜(生重)',
+    aliases: ['黄瓜', '青瓜', '水果黄瓜', '生黄瓜'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 150,
+    defaultServingLabel: '1根(生重)',
+    caloriesPer100g: 15,
+    proteinPer100g: 0.7,
+    carbsPer100g: 3.6,
+    fatPer100g: 0.1,
+    sodiumPer100g: 2
+  },
+  {
+    id: 'raw-lettuce',
+    name: '生菜(生重)',
+    aliases: ['生菜', '球生菜', '罗马生菜', '鲜生菜'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 120,
+    defaultServingLabel: '1份(生重)',
+    caloriesPer100g: 15,
+    proteinPer100g: 1.4,
+    carbsPer100g: 2.9,
+    fatPer100g: 0.2,
+    sodiumPer100g: 28
+  },
+  {
+    id: 'raw-tomato',
+    name: '西红柿/番茄(生重)',
+    aliases: ['西红柿', '番茄', '生西红柿', '生番茄'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 150,
+    defaultServingLabel: '1个(生重)',
+    caloriesPer100g: 18,
+    proteinPer100g: 0.9,
+    carbsPer100g: 3.9,
+    fatPer100g: 0.2,
+    sodiumPer100g: 5
+  },
+  {
+    id: 'raw-carrot',
+    name: '胡萝卜(生重)',
+    aliases: ['胡萝卜', '红萝卜', '生胡萝卜'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 100,
+    defaultServingLabel: '半根(生重)',
+    caloriesPer100g: 41,
+    proteinPer100g: 0.9,
+    carbsPer100g: 9.6,
+    fatPer100g: 0.2,
+    sodiumPer100g: 69
+  },
+  {
+    id: 'raw-napa-cabbage',
+    name: '娃娃菜/大白菜(生重)',
+    aliases: ['娃娃菜', '大白菜', '白菜', '生白菜'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 150,
+    defaultServingLabel: '1份(生重)',
+    caloriesPer100g: 16,
+    proteinPer100g: 1.5,
+    carbsPer100g: 3.2,
+    fatPer100g: 0.2,
+    sodiumPer100g: 58
+  },
+  {
+    id: 'raw-celery',
+    name: '西芹/芹菜(生重)',
+    aliases: ['西芹', '芹菜', '香芹', '生芹菜'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 120,
+    defaultServingLabel: '2根(生重)',
+    caloriesPer100g: 14,
+    proteinPer100g: 0.7,
+    carbsPer100g: 3.0,
+    fatPer100g: 0.2,
+    sodiumPer100g: 80
+  },
+  {
+    id: 'raw-enoki-mushroom',
+    name: '金针菇(生重)',
+    aliases: ['金针菇', '鲜金针菇', '生金针菇'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 100,
+    defaultServingLabel: '1小把(生重)',
+    caloriesPer100g: 37,
+    proteinPer100g: 2.7,
+    carbsPer100g: 7.8,
+    fatPer100g: 0.3,
+    sodiumPer100g: 3
+  },
+  {
+    id: 'raw-shiitake-mushroom',
+    name: '鲜香菇(生重)',
+    aliases: ['香菇', '鲜香菇', '冬菇', '生香菇'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 100,
+    defaultServingLabel: '约5朵(生重)',
+    caloriesPer100g: 34,
+    proteinPer100g: 2.2,
+    carbsPer100g: 6.8,
+    fatPer100g: 0.5,
+    sodiumPer100g: 9
+  },
+  {
+    id: 'raw-pumpkin',
+    name: '南瓜/贝贝南瓜(生重)',
+    aliases: ['南瓜', '贝贝南瓜', '生南瓜'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 150,
+    defaultServingLabel: '1块(生重)',
+    caloriesPer100g: 26,
+    proteinPer100g: 1.0,
+    carbsPer100g: 6.5,
+    fatPer100g: 0.1,
+    sodiumPer100g: 1
+  },
+  {
+    id: 'raw-cabbage',
+    name: '包菜/圆白菜(生重)',
+    aliases: ['包菜', '圆白菜', '卷心菜', '甘蓝', '生包菜'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 150,
+    defaultServingLabel: '1份(生重)',
+    caloriesPer100g: 25,
+    proteinPer100g: 1.3,
+    carbsPer100g: 5.8,
+    fatPer100g: 0.1,
+    sodiumPer100g: 18
   },
 
   // ===================== 油盐酱料 (29) =====================
@@ -942,8 +1110,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   // ===================== 主食粗粮 (22) =====================
   {
     id: 'staple-white-rice',
-    name: '米饭',
-    aliases: ['大米饭', '白米饭', '蒸米饭'],
+    name: '米饭(熟重)',
+    aliases: ['米饭', '大米饭', '白米饭', '蒸米饭', '熟米饭'],
     category: '主食粗粮',
     weightBasis: 'cooked_plain',
     defaultServingGrams: 150,
@@ -956,8 +1124,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
   },
   {
     id: 'staple-brown-rice',
-    name: '糙米饭',
-    aliases: ['杂粮饭', '粗粮饭', '黑米糙米饭'],
+    name: '糙米饭(熟重)',
+    aliases: ['糙米饭', '杂粮饭', '粗粮饭', '黑米糙米饭', '熟糙米饭'],
     category: '主食粗粮',
     weightBasis: 'cooked_plain',
     defaultServingGrams: 150,
@@ -2785,21 +2953,30 @@ function matchesWeightBasisFilter(item: PresetFoodItem, basisFilter: WeightBasis
   );
 }
 
+function buildSearchableText(item: PresetFoodItem): string {
+  return [item.name, ...(item.aliases ?? []), item.category].join(' ').toLowerCase();
+}
+
 export function searchPresetFoods(
   query: string,
   category?: FoodCategory,
   basisFilter: WeightBasisFilter = 'all'
 ): PresetFoodItem[] {
-  const pool = PRESET_FOODS.filter(
-    (item) =>
-      (!category || item.category === category) &&
-      matchesWeightBasisFilter(item, basisFilter)
-  );
+  const pool = PRESET_FOODS.filter((item) => {
+    const matchesCat =
+      !category ||
+      item.category === category ||
+      (category === '备赛生重食材' && item.weightBasis === 'raw');
+    return matchesCat && matchesWeightBasisFilter(item, basisFilter);
+  });
 
   const normalized = query.trim().toLowerCase();
   if (!normalized) {
     return pool;
   }
+
+  const tokens = normalized.split(/\s+/).filter(Boolean);
+  const stripped = normalized.replace(/(生重|熟重|干重|纯食材)/g, '').trim();
 
   const nameExactOrPrefix: PresetFoodItem[] = [];
   const nameContains: PresetFoodItem[] = [];
@@ -2807,13 +2984,29 @@ export function searchPresetFoods(
 
   for (const item of pool) {
     const lowerName = item.name.toLowerCase();
-    if (lowerName === normalized || lowerName.startsWith(normalized)) {
+    const searchable = buildSearchableText(item);
+
+    if (
+      lowerName === normalized ||
+      lowerName.startsWith(normalized) ||
+      (stripped.length > 0 && lowerName.startsWith(stripped))
+    ) {
       nameExactOrPrefix.push(item);
-    } else if (lowerName.includes(normalized)) {
+    } else if (
+      lowerName.includes(normalized) ||
+      (stripped.length > 0 && lowerName.includes(stripped))
+    ) {
       nameContains.push(item);
     } else if (
-      item.aliases?.some((alias) => alias.toLowerCase().includes(normalized)) ||
-      item.category.toLowerCase().includes(normalized)
+      item.aliases?.some((alias) => {
+        const lowerAlias = alias.toLowerCase();
+        return (
+          lowerAlias.includes(normalized) ||
+          (stripped.length > 0 && lowerAlias.includes(stripped))
+        );
+      }) ||
+      item.category.toLowerCase().includes(normalized) ||
+      (tokens.length > 1 && tokens.every((token) => searchable.includes(token)))
     ) {
       aliasMatches.push(item);
     }

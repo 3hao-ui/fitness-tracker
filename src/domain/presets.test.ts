@@ -112,10 +112,22 @@ describe('presetFoods domain library', () => {
     ).toBe(true);
     expect(rawOnly.length + condimentOnly.length + cookedOnly.length).toBe(PRESET_FOODS.length);
 
-    // Query + basisFilter combination
+    // Query + basisFilter combination & everyday raw-weight search terms
     const rawChicken = searchPresetFoods('鸡胸', undefined, 'raw');
     expect(rawChicken.some((item) => item.name === '鸡胸肉(生重)')).toBe(true);
     expect(rawChicken.every((item) => item.weightBasis === 'raw')).toBe(true);
+
+    const rawRiceByCookedTerm = searchPresetFoods('米饭', '备赛生重食材');
+    expect(rawRiceByCookedTerm.some((item) => item.id === 'raw-white-rice')).toBe(true);
+    expect(rawRiceByCookedTerm[0].caloriesPer100g).toBe(346);
+
+    expect(searchPresetFoods('生米饭', '备赛生重食材').some((i) => i.id === 'raw-white-rice')).toBe(true);
+    expect(searchPresetFoods('米饭生重', undefined, 'raw').some((i) => i.id === 'raw-white-rice')).toBe(true);
+    expect(searchPresetFoods('米饭 生重', '备赛生重食材').some((i) => i.id === 'raw-white-rice')).toBe(true);
+    expect(searchPresetFoods('鸡蛋', '备赛生重食材').length).toBeGreaterThanOrEqual(2);
+    expect(searchPresetFoods('燕麦', '备赛生重食材').length).toBeGreaterThanOrEqual(1);
+    expect(searchPresetFoods('面条', '备赛生重食材').length).toBeGreaterThanOrEqual(1);
+    expect(searchPresetFoods('黄瓜', '备赛生重食材').some((i) => i.id === 'raw-cucumber')).toBe(true);
 
     // Empty / whitespace query with category returns all items in that category
     const allFruits = searchPresetFoods('   ', '水果坚果');
@@ -126,7 +138,7 @@ describe('presetFoods domain library', () => {
   });
 
   it('scales calories, macros, and sodium accurately including decimal condiment grams', () => {
-    const rice = PRESET_FOODS.find((f) => f.name === '米饭');
+    const rice = PRESET_FOODS.find((f) => f.id === 'staple-white-rice');
     expect(rice).toBeDefined();
     if (!rice) return;
 
