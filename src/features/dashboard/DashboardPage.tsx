@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import type { AppTab } from '../../App';
 import { mealRepo, profileRepo, weightRepo, workoutRepo } from '../../db/database';
-import { summarizeDailyEnergy } from '../../domain/energy';
+import { DEFAULT_TARGET_SODIUM_MG, summarizeDailyEnergy } from '../../domain/energy';
 import type { MealSource, MealType, UserProfile } from '../../types/models';
 import { formatDisplayDate, getTodayDateStr, shiftDateStr } from '../../utils/date';
 import { TrendChartsCard } from './TrendChartsCard';
@@ -168,6 +168,7 @@ export function DashboardPage({
           targetProteinG: profile.targetProteinG,
           targetCarbsG: profile.targetCarbsG,
           targetFatG: profile.targetFatG,
+          targetSodiumMg: profile.targetSodiumMg,
           includeWorkoutInBudget: profile.includeWorkoutInBudget
         });
       }
@@ -178,6 +179,10 @@ export function DashboardPage({
   };
 
   const isOverBudget = summary.remainingCalories < 0;
+  const targetSodiumMg = profile.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG;
+  const safeTargetSodiumMg = Math.max(1, targetSodiumMg);
+  const sodiumRatio = Math.min(100, Math.round((summary.sodiumMg / safeTargetSodiumMg) * 100));
+  const isSodiumOver = summary.sodiumMg > targetSodiumMg;
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -328,6 +333,50 @@ export function DashboardPage({
             barClassName="bg-rose-500"
             dotClassName="bg-rose-500"
           />
+        </div>
+
+        {/* Dedicated Sodium / Salt Tracking Row */}
+        <div className="mt-4 border-t border-slate-100 pt-3.5 space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-1.5 font-medium text-slate-700">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  isSodiumOver ? 'bg-rose-500' : 'bg-indigo-500'
+                }`}
+              />
+              <span>钠摄入 · 控盐控水</span>
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                isSodiumOver
+                  ? 'bg-rose-50 text-rose-700 border border-rose-200/70'
+                  : 'bg-indigo-50 text-indigo-700 border border-indigo-200/60'
+              }`}
+            >
+              ≈ 折合食盐 {summary.equivalentSaltG} g
+            </span>
+          </div>
+
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                isSodiumOver ? 'bg-rose-500' : 'bg-indigo-500'
+              }`}
+              style={{ width: `${sodiumRatio}%` }}
+            />
+          </div>
+
+          <div className="flex items-center justify-between text-xs tabular-nums">
+            <span className="font-semibold text-slate-800">
+              已摄入 {summary.sodiumMg}{' '}
+              <span className="font-normal text-slate-400">/ {targetSodiumMg} mg</span>
+            </span>
+            <span className={isSodiumOver ? 'font-medium text-rose-600' : 'text-slate-400'}>
+              {isSodiumOver
+                ? `超出 ${summary.sodiumMg - targetSodiumMg} mg`
+                : `${Math.round((summary.sodiumMg / safeTargetSodiumMg) * 100)}%`}
+            </span>
+          </div>
         </div>
       </section>
 
@@ -504,7 +553,17 @@ export function DashboardPage({
                         <span>蛋 {meal.proteinG}g</span>
                         <span>碳 {meal.carbsG}g</span>
                         <span>脂 {meal.fatG}g</span>
+                        {(meal.sodiumMg ?? 0) > 0 && (
+                          <span className="font-medium text-indigo-600">
+                            钠 {meal.sodiumMg}mg
+                          </span>
+                        )}
                       </div>
+                      {meal.items.length > 0 && (
+                        <p className="mt-1 text-[11px] text-slate-400 truncate">
+                          {meal.items.map((sub) => `${sub.name} ${sub.amountDesc}`).join(' · ')}
+                        </p>
+                      )}
                     </div>
                   </div>
 

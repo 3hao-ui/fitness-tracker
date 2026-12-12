@@ -21,6 +21,8 @@ import {
 } from '../../ai/imageCompressor';
 import type { AiMealResult } from '../../ai/schemas';
 import { favoriteRepo, mealRepo } from '../../db/database';
+import { sodiumToSaltGrams } from '../../domain/energy';
+import { PRESET_FOODS } from '../../domain/presetFoods';
 import { hasValidAiKey, useSettingsStore } from '../../settings/settingsStore';
 import type { MealType } from '../../types/models';
 
@@ -67,6 +69,7 @@ export function AiMealAnalyzer({
   const [editProteinG, setEditProteinG] = useState(0);
   const [editCarbsG, setEditCarbsG] = useState(0);
   const [editFatG, setEditFatG] = useState(0);
+  const [editSodiumMg, setEditSodiumMg] = useState(0);
   const [saveToFavorites, setSaveToFavorites] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -76,6 +79,7 @@ export function AiMealAnalyzer({
     setEditProteinG(roundOneDecimal(result.proteinG * nextMultiplier));
     setEditCarbsG(roundOneDecimal(result.carbsG * nextMultiplier));
     setEditFatG(roundOneDecimal(result.fatG * nextMultiplier));
+    setEditSodiumMg(Math.round((result.sodiumMg ?? 0) * nextMultiplier));
   };
 
   const handleNativePhotoCapture = async () => {
@@ -173,13 +177,15 @@ export function AiMealAnalyzer({
     const finalProteinG = Math.max(0, roundOneDecimal(editProteinG));
     const finalCarbsG = Math.max(0, roundOneDecimal(editCarbsG));
     const finalFatG = Math.max(0, roundOneDecimal(editFatG));
+    const finalSodiumMg = Math.max(0, Math.round(editSodiumMg));
 
     const scaledItems = baseResult.items.map((item) => ({
       ...item,
       calories: Math.round(item.calories * multiplier),
       proteinG: roundOneDecimal(item.proteinG * multiplier),
       carbsG: roundOneDecimal(item.carbsG * multiplier),
-      fatG: roundOneDecimal(item.fatG * multiplier)
+      fatG: roundOneDecimal(item.fatG * multiplier),
+      sodiumMg: Math.round((item.sodiumMg ?? 0) * multiplier)
     }));
 
     try {
@@ -193,6 +199,7 @@ export function AiMealAnalyzer({
         proteinG: finalProteinG,
         carbsG: finalCarbsG,
         fatG: finalFatG,
+        sodiumMg: finalSodiumMg,
         items: scaledItems,
         source: 'ai',
         localPhotoDataUrl: photo?.thumbDataUrl
@@ -205,7 +212,9 @@ export function AiMealAnalyzer({
           calories: finalCalories,
           proteinG: finalProteinG,
           carbsG: finalCarbsG,
-          fatG: finalFatG
+          fatG: finalFatG,
+          sodiumMg: finalSodiumMg,
+          items: scaledItems.length > 0 ? scaledItems : undefined
         });
       }
 
@@ -251,7 +260,7 @@ export function AiMealAnalyzer({
               className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition cursor-pointer"
             >
               <BookOpen className="h-4 w-4 text-emerald-600" />
-              先用内置 130+ 离线食物库
+              先用内置 {PRESET_FOODS.length} 种离线食物库
             </button>
           </div>
         </div>
@@ -538,7 +547,7 @@ export function AiMealAnalyzer({
           </div>
 
           {/* Editable Nutrition Numbers */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
               <label className="block text-[11px] font-medium text-slate-500">总热量 (kcal)</label>
               <input
@@ -583,36 +592,60 @@ export function AiMealAnalyzer({
                 className="mt-1 w-full bg-transparent text-base font-bold text-rose-900 tabular-nums focus:outline-none"
               />
             </div>
+            <div className="col-span-2 sm:col-span-1 rounded-xl border border-indigo-200/70 bg-indigo-50/40 p-2.5">
+              <div className="flex items-center justify-between gap-1">
+                <label className="block text-[11px] font-medium text-indigo-700">钠 (mg)</label>
+                <span className="text-[10px] text-indigo-600 tabular-nums">
+                  ≈{sodiumToSaltGrams(editSodiumMg)}g盐
+                </span>
+              </div>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                value={editSodiumMg}
+                onChange={(e) => setEditSodiumMg(Math.max(0, Number(e.target.value) || 0))}
+                className="mt-1 w-full bg-transparent text-base font-bold text-indigo-900 tabular-nums focus:outline-none"
+              />
+            </div>
           </div>
 
           {/* Itemized Breakdown */}
           {baseResult.items.length > 0 && (
             <div className="space-y-2">
               <div className="text-xs font-semibold text-slate-600">
-                食材与烹调用油拆解明细（随倍率同步）
+                食材与烹调用油调料拆解明细（随倍率同步）
               </div>
               <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200/70 bg-slate-50/60 px-3">
-                {baseResult.items.map((item, idx) => (
-                  <li
-                    key={`${item.name}-${idx}`}
-                    className="py-2 flex items-center justify-between gap-2 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <span className="font-semibold text-slate-800">{item.name}</span>
-                      <span className="ml-1.5 text-slate-500">{item.amountDesc}</span>
-                    </div>
-                    <div className="shrink-0 text-right tabular-nums">
-                      <span className="font-semibold text-slate-900">
-                        {Math.round(item.calories * multiplier)} kcal
-                      </span>
-                      <span className="ml-2 text-[11px] text-slate-500 hidden sm:inline">
-                        蛋{roundOneDecimal(item.proteinG * multiplier)} · 碳
-                        {roundOneDecimal(item.carbsG * multiplier)} · 脂
-                        {roundOneDecimal(item.fatG * multiplier)}
-                      </span>
-                    </div>
-                  </li>
-                ))}
+                {baseResult.items.map((item, idx) => {
+                  const scaledItemSodium = Math.round((item.sodiumMg ?? 0) * multiplier);
+                  return (
+                    <li
+                      key={`${item.name}-${idx}`}
+                      className="py-2 flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-semibold text-slate-800">{item.name}</span>
+                        <span className="ml-1.5 text-slate-500">{item.amountDesc}</span>
+                      </div>
+                      <div className="shrink-0 text-right tabular-nums">
+                        <span className="font-semibold text-slate-900">
+                          {Math.round(item.calories * multiplier)} kcal
+                        </span>
+                        <span className="ml-2 text-[11px] text-slate-500 hidden sm:inline">
+                          蛋{roundOneDecimal(item.proteinG * multiplier)} · 碳
+                          {roundOneDecimal(item.carbsG * multiplier)} · 脂
+                          {roundOneDecimal(item.fatG * multiplier)}
+                        </span>
+                        {scaledItemSodium > 0 && (
+                          <span className="ml-2 text-[11px] font-medium text-indigo-600">
+                            钠 {scaledItemSodium}mg
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )}

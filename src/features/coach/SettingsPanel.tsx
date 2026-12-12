@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { exportBackupJson, importBackupJson } from '../../db/backup';
 import { profileRepo, weightRepo } from '../../db/database';
+import { DEFAULT_TARGET_SODIUM_MG, sodiumToSaltGrams } from '../../domain/energy';
 import { calculateRecommendedGoals } from '../../domain/metabolism';
 import {
   AI_PROVIDER_PRESETS,
@@ -138,6 +139,9 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
   const [targetProteinInput, setTargetProteinInput] = useState(String(profile.targetProteinG));
   const [targetCarbsInput, setTargetCarbsInput] = useState(String(profile.targetCarbsG));
   const [targetFatInput, setTargetFatInput] = useState(String(profile.targetFatG));
+  const [targetSodiumInput, setTargetSodiumInput] = useState(
+    String(profile.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG)
+  );
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileNotice, setProfileNotice] = useState<NoticeState | null>(null);
 
@@ -153,6 +157,7 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
     setTargetProteinInput(String(profile.targetProteinG));
     setTargetCarbsInput(String(profile.targetCarbsG));
     setTargetFatInput(String(profile.targetFatG));
+    setTargetSodiumInput(String(profile.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG));
   }, [profile]);
 
   const safeAge = clampNumber(Number(ageInput), 12, 100, profile.age);
@@ -241,6 +246,7 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
     setTargetProteinInput(String(rec.targetProteinG));
     setTargetCarbsInput(String(rec.targetCarbsG));
     setTargetFatInput(String(rec.targetFatG));
+    setTargetSodiumInput(String(rec.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG));
     setProfileNotice({
       type: 'info',
       text: `已按 Mifflin-St Jeor 科学公式重算：BMR ${rec.bmr} kcal · TDEE ${rec.baseTdee} kcal · 推荐目标 ${rec.targetCalories} kcal（点击「保存个人档案」生效）`
@@ -258,6 +264,7 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
     const targetProteinG = Math.round(Number(targetProteinInput));
     const targetCarbsG = Math.round(Number(targetCarbsInput));
     const targetFatG = Math.round(Number(targetFatInput));
+    const targetSodiumMg = Math.round(Number(targetSodiumInput));
 
     if (!Number.isFinite(age) || age < 10 || age > 110) {
       setProfileNotice({ type: 'error', text: '请输入有效的年龄（10 ~ 110 岁）' });
@@ -286,6 +293,10 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
       setProfileNotice({ type: 'error', text: '请填写合理的三大营养素目标克数' });
       return;
     }
+    if (!Number.isFinite(targetSodiumMg) || targetSodiumMg < 200 || targetSodiumMg > 10000) {
+      setProfileNotice({ type: 'error', text: '每日钠目标上限需在 200 ~ 10000 mg 之间' });
+      return;
+    }
 
     try {
       setSavingProfile(true);
@@ -301,6 +312,7 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
         targetProteinG,
         targetCarbsG,
         targetFatG,
+        targetSodiumMg,
         includeWorkoutInBudget
       });
 
@@ -810,6 +822,36 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
                   onChange={(e) => setTargetFatInput(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
                 />
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="space-y-0.5">
+                <label
+                  htmlFor="settings-sodium"
+                  className="block text-xs font-semibold text-indigo-800"
+                >
+                  每日钠目标上限 (mg)
+                </label>
+                <p className="text-[11px] text-slate-500">
+                  日常推荐 2000mg；备赛控钠冲刺期可按需调整
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <input
+                  id="settings-sodium"
+                  type="number"
+                  inputMode="numeric"
+                  min={200}
+                  max={10000}
+                  step={50}
+                  value={targetSodiumInput}
+                  onChange={(e) => setTargetSodiumInput(e.target.value)}
+                  className="w-28 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm font-bold text-indigo-800 tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                />
+                <span className="rounded-lg bg-indigo-50 border border-indigo-200/70 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 tabular-nums whitespace-nowrap">
+                  ≈ {sodiumToSaltGrams(Math.max(0, Number(targetSodiumInput) || 0))} g 食盐
+                </span>
               </div>
             </div>
           </div>

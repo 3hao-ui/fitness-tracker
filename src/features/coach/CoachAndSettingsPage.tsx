@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { askNutritionCoach } from '../../ai/aiClient';
 import { chatRepo, mealRepo, profileRepo, workoutRepo } from '../../db/database';
-import { summarizeDailyEnergy } from '../../domain/energy';
+import { DEFAULT_TARGET_SODIUM_MG, summarizeDailyEnergy } from '../../domain/energy';
 import { hasValidAiKey, useSettingsStore } from '../../settings/settingsStore';
 import type { RecommendedGoals, UserProfile } from '../../types/models';
 import { formatDisplayDate, getTodayDateStr } from '../../utils/date';
@@ -128,7 +128,8 @@ export function CoachAndSettingsPage({
         targetCalories: Math.round(goals.targetCalories),
         targetProteinG: Math.round(goals.targetProteinG),
         targetCarbsG: Math.round(goals.targetCarbsG),
-        targetFatG: Math.round(goals.targetFatG)
+        targetFatG: Math.round(goals.targetFatG),
+        targetSodiumMg: goals.targetSodiumMg ?? profile.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG
       });
       setAppliedMessageIds((prev) => ({ ...prev, [messageId]: true }));
     } catch (error) {

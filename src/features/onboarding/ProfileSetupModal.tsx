@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Activity, Flame, RotateCcw, ShieldCheck, Sparkles, Target } from 'lucide-react';
 import { profileRepo, weightRepo } from '../../db/database';
+import { DEFAULT_TARGET_SODIUM_MG, sodiumToSaltGrams } from '../../domain/energy';
 import { calculateRecommendedGoals } from '../../domain/metabolism';
 import type { ActivityLevel, Gender, GoalType, UserProfile } from '../../types/models';
 import { getTodayDateStr } from '../../utils/date';
@@ -67,6 +68,9 @@ export function ProfileSetupModal({ onCompleted }: ProfileSetupModalProps) {
   const [targetProteinInput, setTargetProteinInput] = useState(String(recommended.targetProteinG));
   const [targetCarbsInput, setTargetCarbsInput] = useState(String(recommended.targetCarbsG));
   const [targetFatInput, setTargetFatInput] = useState(String(recommended.targetFatG));
+  const [targetSodiumInput, setTargetSodiumInput] = useState(
+    String(recommended.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG)
+  );
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -77,6 +81,7 @@ export function ProfileSetupModal({ onCompleted }: ProfileSetupModalProps) {
       setTargetProteinInput(String(recommended.targetProteinG));
       setTargetCarbsInput(String(recommended.targetCarbsG));
       setTargetFatInput(String(recommended.targetFatG));
+      setTargetSodiumInput(String(recommended.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG));
     }
   }, [recommended, isCustomTargets]);
 
@@ -86,6 +91,7 @@ export function ProfileSetupModal({ onCompleted }: ProfileSetupModalProps) {
     setTargetProteinInput(String(recommended.targetProteinG));
     setTargetCarbsInput(String(recommended.targetCarbsG));
     setTargetFatInput(String(recommended.targetFatG));
+    setTargetSodiumInput(String(recommended.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG));
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -99,6 +105,11 @@ export function ProfileSetupModal({ onCompleted }: ProfileSetupModalProps) {
     const targetProteinG = Math.round(Number(targetProteinInput));
     const targetCarbsG = Math.round(Number(targetCarbsInput));
     const targetFatG = Math.round(Number(targetFatInput));
+    const parsedSodium = Math.round(Number(targetSodiumInput));
+    const targetSodiumMg =
+      Number.isFinite(parsedSodium) && parsedSodium >= 200 && parsedSodium <= 10000
+        ? parsedSodium
+        : DEFAULT_TARGET_SODIUM_MG;
 
     if (!Number.isFinite(age) || age < 10 || age > 110) {
       setErrorMessage('请输入有效的年龄（10 ~ 110 岁）');
@@ -141,6 +152,7 @@ export function ProfileSetupModal({ onCompleted }: ProfileSetupModalProps) {
         targetProteinG,
         targetCarbsG,
         targetFatG,
+        targetSodiumMg,
         includeWorkoutInBudget: true
       });
 
@@ -471,6 +483,34 @@ export function ProfileSetupModal({ onCompleted }: ProfileSetupModalProps) {
                     }}
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
                   />
+                </div>
+              </div>
+
+              <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-slate-200/70">
+                <label
+                  htmlFor="setup-target-sodium"
+                  className="text-xs font-medium text-indigo-800"
+                >
+                  每日钠目标上限 (mg) · 默认 2000mg
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="setup-target-sodium"
+                    type="number"
+                    inputMode="numeric"
+                    min={200}
+                    max={10000}
+                    step={50}
+                    value={targetSodiumInput}
+                    onChange={(e) => {
+                      setIsCustomTargets(true);
+                      setTargetSodiumInput(e.target.value);
+                    }}
+                    className="w-28 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-sm font-semibold text-indigo-800 tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  />
+                  <span className="text-xs font-medium text-indigo-700 tabular-nums">
+                    ≈ {sodiumToSaltGrams(Math.max(0, Number(targetSodiumInput) || 0))}g 盐
+                  </span>
                 </div>
               </div>
             </div>
