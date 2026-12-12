@@ -1,0 +1,132 @@
+export type SyncStatus = 'synced' | 'pending';
+
+export interface SyncMeta {
+  id: string;
+  updatedAt: number;
+  deletedAt: number | null;
+  syncStatus: SyncStatus;
+}
+
+export type Gender = 'male' | 'female';
+export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active';
+export type GoalType = 'fat_loss' | 'maintain' | 'muscle_gain';
+
+export interface UserProfile extends SyncMeta {
+  gender: Gender;
+  age: number;
+  heightCm: number;
+  weightKg: number;
+  activityLevel: ActivityLevel;
+  goalType: GoalType;
+  targetCalories: number;
+  targetProteinG: number;
+  targetCarbsG: number;
+  targetFatG: number;
+  includeWorkoutInBudget: boolean;
+}
+
+export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export type MealSource = 'ai' | 'preset' | 'favorite' | 'manual';
+
+export interface MealSubItem {
+  name: string;
+  amountDesc: string;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+}
+
+export interface MealLog extends SyncMeta {
+  date: string; // YYYY-MM-DD
+  mealType: MealType;
+  title: string;
+  portionNote: string;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  items: MealSubItem[];
+  source: MealSource;
+  localPhotoDataUrl?: string; // Local-only thumbnail, stripped on cloud sync
+}
+
+export interface FavoriteFood extends SyncMeta {
+  name: string;
+  defaultPortionDesc: string;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+}
+
+export type WorkoutCategory = 'cardio' | 'strength';
+
+export interface StrengthSet {
+  weightKg: number;
+  reps: number;
+}
+
+export interface StrengthExerciseLog {
+  name: string;
+  muscleGroup?: string;
+  sets: StrengthSet[];
+}
+
+export interface WorkoutLog extends SyncMeta {
+  date: string; // YYYY-MM-DD
+  category: WorkoutCategory;
+  title: string;
+  durationMinutes: number;
+  metValue: number;
+  caloriesBurned: number;
+  isManualCalories: boolean;
+  totalVolumeKg: number;
+  exercises: StrengthExerciseLog[];
+  notes?: string;
+}
+
+export interface WeightLog extends SyncMeta {
+  date: string; // YYYY-MM-DD
+  weightKg: number;
+  note?: string;
+}
+
+export interface RecommendedGoals {
+  bmr: number;
+  baseTdee: number;
+  targetCalories: number;
+  targetProteinG: number;
+  targetCarbsG: number;
+  targetFatG: number;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  createdAt: number;
+  suggestedGoals?: RecommendedGoals;
+}
+
+export type AiProviderType = 'openai_compatible' | 'gemini';
+
+export interface AiConfig {
+  provider: AiProviderType;
+  presetName: string;
+  baseUrl: string;
+  apiKey: string;
+  textModel: string;
+  visionModel: string;
+}
+
+export interface SupabaseSyncConfig {
+  supabaseUrl: string;
+  supabaseAnonKey: string;
+  lastPulledAt: number;
+}
+
+export interface LocalSettings {
+  ai: AiConfig;
+  sync: SupabaseSyncConfig;
+}
