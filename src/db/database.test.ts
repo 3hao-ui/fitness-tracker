@@ -1,0 +1,276 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  chatRepo,
+  db,
+  favoriteRepo,
+  mealRepo,
+  profileRepo,
+  weightRepo,
+  workoutRepo
+} from './database';
+import { exportBackupJson, importBackupJson } from './backup';
+import { calculateRecommendedGoals } from '../domain/metabolism';
+
+describe('Local-First Dexie Database & JSON Backup', () => {
+  beforeEach(async () => {
+    await db.delete();
+    await db.open();
+  });
+
+  it('saves and retrieves user profile with fixed id current, pending sync, and null deletedAt', async () => {
+    expect(await profileRepo.get()).toBeUndefined();
+
+    const goals = calculateRecommendedGoals({
+      gender: 'male',
+      age: 26,
+      heightCm: 178,
+      weightKg: 75,
+      activityLevel: 'light',
+      goalType: 'fat_loss'
+    });
+
+    const saved = await profileRepo.save({
+      gender: 'male',
+      age: 26,
+      heightCm: 178,
+      weightKg: 75,
+      activityLevel: 'light',
+      goalType: 'fat_loss',
+      targetCalories: goals.targetCalories,
+      targetProteinG: goals.targetProteinG,
+      targetCarbsG: goals.targetCarbsG,
+      targetFatG: goals.targetFatG,
+      includeWorkoutInBudget: true
+    });
+
+    const fetched = await profileRepo.get();
+    expect(saved.id).toBe('current');
+    expect(fetched?.id).toBe('current');
+    expect(fetched?.syncStatus).toBe('pending');
+    expect(fetched?.deletedAt).toBeNull();
+    expect(fetched?.targetCalories).toBe(goals.targetCalories);
+
+    await profileRepo.save({
+      ...saved,
+      weightKg: 73.5,
+      includeWorkoutInBudget: false
+    });
+    const updated = await profileRepo.get();
+    expect(updated?.id).toBe('current');
+    expect(updated?.weightKg).toBe(73.5);
+    expect(updated?.includeWorkoutInBudget).toBe(false);
+    expect(await db.userProfile.count()).toBe(1);
+  });
+
+  it('adds, lists by date, updates, and soft-deletes meal logs', async () => {
+    const meal = await mealRepo.add({
+      date: '2026-12-13',
+      mealType: 'breakfast',
+      title: '两个水煮蛋',
+      portionNote: '110g',
+      calories: 158,
+      proteinG: 14,
+      carbsG: 1.2,
+      fatG: 10.6,
+      items: [],
+      source: 'preset'
+    });
+
+    const list = await mealRepo.listByDate('2026-12-13');
+    expect(list).toHaveLength(1);
+    expect(list[0].id).toBe(meal.id);
+
+    await mealRepo.update(meal.id, {
+      title: '三个水煮蛋',
+      calories: 237,
+      proteinG: 21
+    });
+    const afterUpdate = await mealRepo.listByDate('2026-12-13');
+    expect(afterUpdate[0].title).toBe('三个水煮蛋');
+    expect(afterUpdate[0].calories).toBe(237);
+    expect(afterUpdate[0].syncStatus).toBe('pending');
+
+    await mealRepo.softDelete(meal.id);
+    expect(await mealRepo.listByDate('2026-12-13')).toHaveLength(0);
+
+    const raw = await db.mealLogs.get(meal.id);
+    expect(raw?.deletedAt).not.toBeNull();
+    expect(raw?.syncStatus).toBe('pending');
+  });
+
+  it('adds, lists active, and soft-deletes favorite foods', async () => {
+    const fav1 = await favoriteRepo.add({
+      name: '香煎鸡胸肉',
+      defaultPortionDesc: '150g',
+      calories: 210,
+      proteinG: 39,
+      carbsG: 0,
+      fatG: 4.5
+    });
+    const fav2 = await favoriteRepo.add({
+      name: '杂粮饭',
+      defaultPortionDesc: '1小碗 150g',
+      calories: 180,
+      proteinG: 4.2,
+      carbsG: 38,
+      fatG: 0.8
+    });
+
+    const active = await favoriteRepo.listActive();
+    expect(active).toHaveLength(2);
+    expect(active.map((f) => f.id)).toContain(fav1.id);
+    expect(active.map((f) => f.id)).toContain(fav2.id);
+
+    await favoriteRepo.softDelete(fav1.id);
+    const remaining = await favoriteRepo.listActive();
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0].id).toBe(fav2.id);
+
+    const rawDeleted = await db.favoriteFoods.get(fav1.id);
+    expect(rawDeleted?.deletedAt).not.toBeNull();
+    expect(rawDeleted?.syncStatus).toBe('pending');
+  });
+
+  it('adds, lists by date and range, and soft-deletes workout logs', async () => {
+    const w1 = await workoutRepo.add({
+      date: '2026-12-10',
+      category: 'cardio',
+      title: '慢跑',
+      durationMinutes: 30,
+      metValue: 8,
+      caloriesBurned: 300,
+      isManualCalories: false,
+      totalVolumeKg: 0,
+      exercises: []
+    });
+    const w2 = await workoutRepo.add({
+      date: '2026-12-13',
+      category: 'strength',
+      title: '推胸日',
+      durationMinutes: 45,
+      metValue: 5.5,
+      caloriesBurned: 310,
+      isManualCalories: false,
+      totalVolumeKg: 2400,
+      exercises: [
+        {
+          name: '杠铃卧推',
+          muscleGroup: '胸',
+          sets: [
+            { weightKg: 60, reps: 10 },
+            { weightKg: 60, reps: 10 }
+          ]
+        }
+      ]
+    });
+
+    expect(await workoutRepo.listByDate('2026-12-13')).toHaveLength(1);
+    expect((await workoutRepo.listByDate('2026-12-13'))[0].id).toBe(w2.id);
+
+    const range = await workoutRepo.listRange('2026-12-10', '2026-12-13');
+    expect(range).toHaveLength(2);
+
+    await workoutRepo.softDelete(w1.id);
+    expect(await workoutRepo.listByDate('2026-12-10')).toHaveLength(0);
+    expect(await workoutRepo.listRange('2026-12-10', '2026-12-13')).toHaveLength(1);
+
+    const rawDeleted = await db.workoutLogs.get(w1.id);
+    expect(rawDeleted?.deletedAt).not.toBeNull();
+    expect(rawDeleted?.syncStatus).toBe('pending');
+  });
+
+  it('upserts weight log by date preserving id and lists recent entries sorted by date', async () => {
+    const first = await weightRepo.upsertByDate('2026-12-13', 75.2, '晨起');
+    const updated = await weightRepo.upsertByDate('2026-12-13', 74.8, '复称');
+    expect(updated.id).toBe(first.id);
+    expect(updated.weightKg).toBe(74.8);
+    expect(updated.note).toBe('复称');
+    expect(await db.weightLogs.count()).toBe(1);
+
+    await weightRepo.upsertByDate('2026-12-11', 75.6);
+    await weightRepo.upsertByDate('2026-12-12', 75.4);
+    await weightRepo.upsertByDate('2026-12-14', 74.5);
+
+    const recentTwo = await weightRepo.listRecent(2);
+    expect(recentTwo).toHaveLength(2);
+    expect(recentTwo.map((r) => r.date)).toEqual(['2026-12-13', '2026-12-14']);
+  });
+
+  it('adds, lists in chronological order, and clears chat messages', async () => {
+    const m1 = await chatRepo.add({ role: 'user', content: '今天蛋白质够吗？' });
+    const m2 = await chatRepo.add({ role: 'assistant', content: '还差约 30g 蛋白质。' });
+
+    const all = await chatRepo.listAll();
+    expect(all).toHaveLength(2);
+    expect(all.map((m) => m.id)).toEqual([m1.id, m2.id]);
+
+    await chatRepo.clear();
+    expect(await chatRepo.listAll()).toHaveLength(0);
+  });
+
+  it('exports full database to JSON, restores cleanly after wipe, and rejects invalid backups', async () => {
+    await profileRepo.save({
+      gender: 'female',
+      age: 28,
+      heightCm: 165,
+      weightKg: 58,
+      activityLevel: 'moderate',
+      goalType: 'maintain',
+      targetCalories: 1950,
+      targetProteinG: 110,
+      targetCarbsG: 230,
+      targetFatG: 62,
+      includeWorkoutInBudget: true
+    });
+    await favoriteRepo.add({
+      name: '无糖酸奶',
+      defaultPortionDesc: '200g',
+      calories: 120,
+      proteinG: 10,
+      carbsG: 8,
+      fatG: 5
+    });
+    await weightRepo.upsertByDate('2026-12-13', 74.6, '晨起空腹');
+    await workoutRepo.add({
+      date: '2026-12-13',
+      category: 'cardio',
+      title: '跳绳',
+      durationMinutes: 20,
+      metValue: 10.5,
+      caloriesBurned: 261,
+      isManualCalories: false,
+      totalVolumeKg: 0,
+      exercises: []
+    });
+
+    const json = await exportBackupJson();
+    await db.delete();
+    await db.open();
+    expect(await profileRepo.get()).toBeUndefined();
+    expect(await weightRepo.listRecent(7)).toHaveLength(0);
+
+    await importBackupJson(json);
+    expect((await profileRepo.get())?.targetCalories).toBe(1950);
+    expect(await favoriteRepo.listActive()).toHaveLength(1);
+    expect(await workoutRepo.listByDate('2026-12-13')).toHaveLength(1);
+    const weights = await weightRepo.listRecent(7);
+    expect(weights).toHaveLength(1);
+    expect(weights[0].weightKg).toBe(74.6);
+
+    await expect(importBackupJson('not valid json')).rejects.toThrow();
+    await expect(
+      importBackupJson(
+        JSON.stringify({
+          version: 99,
+          exportedAt: Date.now(),
+          userProfile: [],
+          mealLogs: [],
+          favoriteFoods: [],
+          workoutLogs: [],
+          weightLogs: []
+        })
+      )
+    ).rejects.toThrow();
+  });
+});

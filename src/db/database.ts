@@ -1,0 +1,193 @@
+import Dexie, { type Table } from 'dexie';
+import type {
+  ChatMessage,
+  FavoriteFood,
+  MealLog,
+  SyncMeta,
+  UserProfile,
+  WeightLog,
+  WorkoutLog
+} from '../types/models';
+
+export class FitnessLocalDatabase extends Dexie {
+  userProfile!: Table<UserProfile, string>;
+  mealLogs!: Table<MealLog, string>;
+  favoriteFoods!: Table<FavoriteFood, string>;
+  workoutLogs!: Table<WorkoutLog, string>;
+  weightLogs!: Table<WeightLog, string>;
+  chatMessages!: Table<ChatMessage, string>;
+
+  constructor() {
+    super('CaliFitLocalDB');
+    this.version(1).stores({
+      userProfile: 'id, updatedAt, syncStatus',
+      mealLogs: 'id, date, updatedAt, syncStatus',
+      favoriteFoods: 'id, updatedAt, syncStatus',
+      workoutLogs: 'id, date, updatedAt, syncStatus',
+      weightLogs: 'id, date, updatedAt, syncStatus',
+      chatMessages: 'id, createdAt'
+    });
+  }
+}
+
+export const db = new FitnessLocalDatabase();
+
+function makeMeta(id?: string): SyncMeta {
+  return {
+    id: id ?? crypto.randomUUID(),
+    updatedAt: Date.now(),
+    deletedAt: null,
+    syncStatus: 'pending'
+  };
+}
+
+export const profileRepo = {
+  async get(): Promise<UserProfile | undefined> {
+    return db.userProfile.get('current');
+  },
+  async save(data: Omit<UserProfile, keyof SyncMeta>): Promise<UserProfile> {
+    const record: UserProfile = {
+      ...data,
+      id: 'current',
+      updatedAt: Date.now(),
+      deletedAt: null,
+      syncStatus: 'pending'
+    };
+    await db.userProfile.put(record);
+    return record;
+  }
+};
+
+export const mealRepo = {
+  async listByDate(date: string): Promise<MealLog[]> {
+    const rows = await db.mealLogs.where('date').equals(date).toArray();
+    return rows.filter((r) => r.deletedAt === null).sort((a, b) => a.updatedAt - b.updatedAt);
+  },
+  async listRange(startDate: string, endDate: string): Promise<MealLog[]> {
+    const rows = await db.mealLogs.where('date').between(startDate, endDate, true, true).toArray();
+    return rows.filter((r) => r.deletedAt === null);
+  },
+  async add(data: Omit<MealLog, keyof SyncMeta>): Promise<MealLog> {
+    const record: MealLog = { ...data, ...makeMeta() };
+    await db.mealLogs.put(record);
+    return record;
+  },
+  async update(id: string, patch: Partial<Omit<MealLog, keyof SyncMeta>>): Promise<void> {
+    const existing = await db.mealLogs.get(id);
+    if (!existing) return;
+    await db.mealLogs.put({
+      ...existing,
+      ...patch,
+      updatedAt: Date.now(),
+      syncStatus: 'pending'
+    });
+  },
+  async softDelete(id: string): Promise<void> {
+    const existing = await db.mealLogs.get(id);
+    if (!existing) return;
+    const now = Date.now();
+    await db.mealLogs.put({
+      ...existing,
+      updatedAt: now,
+      deletedAt: now,
+      syncStatus: 'pending'
+    });
+  }
+};
+
+export const favoriteRepo = {
+  async listActive(): Promise<FavoriteFood[]> {
+    const rows = await db.favoriteFoods.toArray();
+    return rows.filter((r) => r.deletedAt === null).sort((a, b) => b.updatedAt - a.updatedAt);
+  },
+  async add(data: Omit<FavoriteFood, keyof SyncMeta>): Promise<FavoriteFood> {
+    const record: FavoriteFood = { ...data, ...makeMeta() };
+    await db.favoriteFoods.put(record);
+    return record;
+  },
+  async softDelete(id: string): Promise<void> {
+    const existing = await db.favoriteFoods.get(id);
+    if (!existing) return;
+    const now = Date.now();
+    await db.favoriteFoods.put({
+      ...existing,
+      updatedAt: now,
+      deletedAt: now,
+      syncStatus: 'pending'
+    });
+  }
+};
+
+export const workoutRepo = {
+  async listByDate(date: string): Promise<WorkoutLog[]> {
+    const rows = await db.workoutLogs.where('date').equals(date).toArray();
+    return rows.filter((r) => r.deletedAt === null).sort((a, b) => a.updatedAt - b.updatedAt);
+  },
+  async listRange(startDate: string, endDate: string): Promise<WorkoutLog[]> {
+    const rows = await db.workoutLogs.where('date').between(startDate, endDate, true, true).toArray();
+    return rows.filter((r) => r.deletedAt === null);
+  },
+  async add(data: Omit<WorkoutLog, keyof SyncMeta>): Promise<WorkoutLog> {
+    const record: WorkoutLog = { ...data, ...makeMeta() };
+    await db.workoutLogs.put(record);
+    return record;
+  },
+  async softDelete(id: string): Promise<void> {
+    const existing = await db.workoutLogs.get(id);
+    if (!existing) return;
+    const now = Date.now();
+    await db.workoutLogs.put({
+      ...existing,
+      updatedAt: now,
+      deletedAt: now,
+      syncStatus: 'pending'
+    });
+  }
+};
+
+export const weightRepo = {
+  async upsertByDate(date: string, weightKg: number, note?: string): Promise<WeightLog> {
+    const existing = (await db.weightLogs.where('date').equals(date).toArray()).find(
+      (r) => r.deletedAt === null
+    );
+    const record: WeightLog = {
+      id: existing?.id ?? crypto.randomUUID(),
+      date,
+      weightKg,
+      note,
+      updatedAt: Date.now(),
+      deletedAt: null,
+      syncStatus: 'pending'
+    };
+    await db.weightLogs.put(record);
+    return record;
+  },
+  async listRecent(limitDays = 30): Promise<WeightLog[]> {
+    const rows = (await db.weightLogs.toArray()).filter((r) => r.deletedAt === null);
+    rows.sort((a, b) => a.date.localeCompare(b.date));
+    return rows.slice(-limitDays);
+  }
+};
+
+let lastChatCreatedAt = 0;
+
+export const chatRepo = {
+  async listAll(): Promise<ChatMessage[]> {
+    return db.chatMessages.orderBy('createdAt').toArray();
+  },
+  async add(msg: Omit<ChatMessage, 'id' | 'createdAt'>): Promise<ChatMessage> {
+    const now = Date.now();
+    const createdAt = now > lastChatCreatedAt ? now : lastChatCreatedAt + 1;
+    lastChatCreatedAt = createdAt;
+    const record: ChatMessage = {
+      ...msg,
+      id: crypto.randomUUID(),
+      createdAt
+    };
+    await db.chatMessages.put(record);
+    return record;
+  },
+  async clear(): Promise<void> {
+    await db.chatMessages.clear();
+  }
+};
