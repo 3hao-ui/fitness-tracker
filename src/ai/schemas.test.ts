@@ -17,6 +17,7 @@ describe('AI JSON extraction and Zod validation', () => {
     expect(meal.proteinG).toBe(16.5);
     expect(meal.carbsG).toBe(14);
     expect(meal.fatG).toBe(21);
+    expect(meal.sodiumMg).toBe(0);
     expect(meal.items).toHaveLength(1);
     expect(meal.items[0]).toEqual({
       name: '鸡蛋2个',
@@ -24,8 +25,57 @@ describe('AI JSON extraction and Zod validation', () => {
       calories: 158,
       proteinG: 13.6,
       carbsG: 1.2,
-      fatG: 10.6
+      fatG: 10.6,
+      sodiumMg: 0
     });
+  });
+
+  it('parses explicit sodiumMg at meal and item levels for raw-weight and condiment inputs', () => {
+    const raw = JSON.stringify({
+      title: '备赛生鸡胸套餐',
+      portionNote: '200g生鸡胸+1g盐+5g橄榄油',
+      calories: 281,
+      proteinG: 46.2,
+      carbsG: 0,
+      fatG: 8.8,
+      sodiumMg: '523',
+      items: [
+        {
+          name: '鸡胸肉(生重)',
+          amountDesc: '200g',
+          calories: 236,
+          proteinG: 46.2,
+          carbsG: 0,
+          fatG: 3.8,
+          sodiumMg: 130
+        },
+        {
+          name: '食盐',
+          amountDesc: '1g',
+          calories: 0,
+          proteinG: 0,
+          carbsG: 0,
+          fatG: 0,
+          sodiumMg: 393
+        },
+        {
+          name: '特级初榨橄榄油',
+          amountDesc: '5g',
+          calories: 45,
+          proteinG: 0,
+          carbsG: 0,
+          fatG: 5,
+          sodiumMg: 0
+        }
+      ]
+    });
+
+    const meal = parseAiMealResult(raw);
+    expect(meal.sodiumMg).toBe(523);
+    expect(meal.items).toHaveLength(3);
+    expect(meal.items[0].sodiumMg).toBe(130);
+    expect(meal.items[1].sodiumMg).toBe(393);
+    expect(meal.items[2].sodiumMg).toBe(0);
   });
 
   it('parses natural language strength training output into structured sets', () => {

@@ -9,7 +9,8 @@ export const AiMealSubItemSchema = z.object({
   calories: num,
   proteinG: num,
   carbsG: num,
-  fatG: num
+  fatG: num,
+  sodiumMg: num.default(0)
 });
 
 export const AiMealResultSchema = z.object({
@@ -19,6 +20,7 @@ export const AiMealResultSchema = z.object({
   proteinG: num,
   carbsG: num,
   fatG: num,
+  sodiumMg: num.default(0),
   items: z.array(AiMealSubItemSchema).default([])
 });
 

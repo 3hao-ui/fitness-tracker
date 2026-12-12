@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_TARGET_SODIUM_MG,
   calculateMetCalories,
   calculateStrengthVolumeKg,
   inferStrengthMet,
+  sodiumToSaltGrams,
   summarizeDailyEnergy
 } from './energy';
 import type { MealLog, UserProfile, WorkoutLog } from '../types/models';
@@ -214,5 +216,75 @@ describe('energy domain formulas', () => {
     expect(summary.totalBurnedCalories).toBe(2346 + 375);
     expect(summary.remainingCalories).toBe(1900 - 650);
     expect(summary.netDeficit).toBe(2346 + 375 - 650);
+    expect(summary.sodiumMg).toBe(0);
+    expect(summary.equivalentSaltG).toBe(0);
+  });
+
+  it('converts sodium mg to equivalent salt grams accurately and exposes default sodium target', () => {
+    expect(DEFAULT_TARGET_SODIUM_MG).toBe(2000);
+    expect(sodiumToSaltGrams(393)).toBe(1);
+    expect(sodiumToSaltGrams(590)).toBe(1.5);
+    expect(sodiumToSaltGrams(0)).toBe(0);
+    expect(sodiumToSaltGrams(-100)).toBe(0);
+  });
+
+  it('aggregates daily sodiumMg and equivalentSaltG while defaulting legacy meals without sodiumMg to 0', () => {
+    const meals: MealLog[] = [
+      {
+        id: 'm-prep-1',
+        date: '2026-12-13',
+        mealType: 'lunch',
+        title: '备赛鸡胸餐(1g盐+生鸡胸+生抽)',
+        portionNote: '200g生鸡胸+1g盐+5g生抽',
+        calories: 239,
+        proteinG: 46.5,
+        carbsG: 0.4,
+        fatG: 3.8,
+        sodiumMg: 393 + 130 + 310, // 1g salt + 200g raw chicken + 5g soy sauce = 833mg
+        items: [],
+        source: 'preset',
+        updatedAt: 1,
+        deletedAt: null,
+        syncStatus: 'synced'
+      },
+      {
+        id: 'm-legacy',
+        date: '2026-12-13',
+        mealType: 'snack',
+        title: '旧版未记录钠餐食',
+        portionNote: '1份',
+        calories: 100,
+        proteinG: 5,
+        carbsG: 15,
+        fatG: 2,
+        items: [],
+        source: 'manual',
+        updatedAt: 2,
+        deletedAt: null,
+        syncStatus: 'synced'
+      },
+      {
+        id: 'm-deleted-high-sodium',
+        date: '2026-12-13',
+        mealType: 'dinner',
+        title: '已删除高钠餐',
+        portionNote: '1份',
+        calories: 500,
+        proteinG: 20,
+        carbsG: 50,
+        fatG: 20,
+        sodiumMg: 1500,
+        items: [],
+        source: 'manual',
+        updatedAt: 3,
+        deletedAt: 3,
+        syncStatus: 'pending'
+      }
+    ];
+
+    const summary = summarizeDailyEnergy(baseProfile, meals, []);
+    expect(summary.sodiumMg).toBe(833);
+    expect(summary.equivalentSaltG).toBe(sodiumToSaltGrams(833));
+    expect(summary.equivalentSaltG).toBe(2.12);
   });
 });

@@ -22,6 +22,7 @@ export interface UserProfile extends SyncMeta {
   targetProteinG: number;
   targetCarbsG: number;
   targetFatG: number;
+  targetSodiumMg?: number;
   includeWorkoutInBudget: boolean;
 }
 
@@ -35,6 +36,7 @@ export interface MealSubItem {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  sodiumMg?: number;
 }
 
 export interface MealLog extends SyncMeta {
@@ -46,6 +48,7 @@ export interface MealLog extends SyncMeta {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  sodiumMg?: number;
   items: MealSubItem[];
   source: MealSource;
   localPhotoDataUrl?: string; // Local-only thumbnail, stripped on cloud sync
@@ -58,6 +61,8 @@ export interface FavoriteFood extends SyncMeta {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  sodiumMg?: number;
+  items?: MealSubItem[];
 }
 
 export type WorkoutCategory = 'cardio' | 'strength';
@@ -99,6 +104,7 @@ export interface RecommendedGoals {
   targetProteinG: number;
   targetCarbsG: number;
   targetFatG: number;
+  targetSodiumMg?: number;
 }
 
 export interface ChatMessage {

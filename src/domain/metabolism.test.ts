@@ -33,6 +33,7 @@ describe('metabolism domain formulas', () => {
     expect(goals.targetFatG).toBe(60); // 75 * 0.8
     // Remaining kcal: 1896 - 135*4 - 60*9 = 1896 - 540 - 540 = 816 => 204g carbs
     expect(goals.targetCarbsG).toBe(204);
+    expect(goals.targetSodiumMg).toBe(2000);
   });
 
   it('clamps fat_loss targetCalories at the BMR floor for smaller body sizes', () => {
@@ -86,5 +87,6 @@ describe('metabolism domain formulas', () => {
     expect(goals.targetProteinG).toBe(135); // round(75 * 1.8)
     expect(goals.targetFatG).toBe(68); // round(75 * 0.9)
     expect(goals.targetCarbsG).toBe(521); // round((3235 - 540 - 612) / 4)
+    expect(goals.targetSodiumMg).toBe(2000);
   });
 });

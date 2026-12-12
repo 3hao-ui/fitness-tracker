@@ -4,7 +4,8 @@ import {
   PRESET_FOODS,
   scalePresetFoodByGrams,
   searchPresetFoods,
-  type FoodCategory
+  type FoodCategory,
+  type WeightBasis
 } from './presetFoods';
 import {
   MUSCLE_GROUPS,
@@ -14,13 +15,15 @@ import {
 } from './presetWorkouts';
 
 describe('presetFoods domain library', () => {
-  it('contains at least 120 unique Chinese foods spanning all 7 categories', () => {
-    expect(PRESET_FOODS.length).toBeGreaterThanOrEqual(120);
+  it('contains at least 190 unique Chinese & prep foods spanning all 9 categories with raw and condiment counts', () => {
+    expect(PRESET_FOODS.length).toBeGreaterThanOrEqual(190);
 
     const ids = PRESET_FOODS.map((item) => item.id);
     expect(new Set(ids).size).toBe(PRESET_FOODS.length);
 
     const expectedCategories: FoodCategory[] = [
+      '备赛生重食材',
+      '油盐酱料',
       '主食粗粮',
       '肉蛋水产',
       '豆奶制品',
@@ -31,6 +34,22 @@ describe('presetFoods domain library', () => {
     ];
     expect(FOOD_CATEGORIES).toEqual(expectedCategories);
 
+    const rawPrepItems = PRESET_FOODS.filter((item) => item.category === '备赛生重食材');
+    expect(rawPrepItems.length).toBeGreaterThanOrEqual(34);
+    expect(rawPrepItems.every((item) => item.weightBasis === 'raw')).toBe(true);
+
+    const condimentItems = PRESET_FOODS.filter((item) => item.category === '油盐酱料');
+    expect(condimentItems.length).toBeGreaterThanOrEqual(28);
+    expect(condimentItems.every((item) => item.weightBasis === 'condiment')).toBe(true);
+
+    const validBases: WeightBasis[] = [
+      'raw',
+      'condiment',
+      'cooked_plain',
+      'cooked_seasoned',
+      'packaged'
+    ];
+
     for (const category of FOOD_CATEGORIES) {
       const items = PRESET_FOODS.filter((item) => item.category === category);
       expect(items.length).toBeGreaterThanOrEqual(10);
@@ -40,16 +59,18 @@ describe('presetFoods domain library', () => {
       expect(item.id.trim().length).toBeGreaterThan(0);
       expect(item.name.trim().length).toBeGreaterThan(0);
       expect(FOOD_CATEGORIES).toContain(item.category);
+      expect(validBases).toContain(item.weightBasis);
       expect(item.defaultServingGrams).toBeGreaterThan(0);
       expect(item.defaultServingLabel.trim().length).toBeGreaterThan(0);
       expect(item.caloriesPer100g).toBeGreaterThanOrEqual(0);
       expect(item.proteinPer100g).toBeGreaterThanOrEqual(0);
       expect(item.carbsPer100g).toBeGreaterThanOrEqual(0);
       expect(item.fatPer100g).toBeGreaterThanOrEqual(0);
+      expect(item.sodiumPer100g).toBeGreaterThanOrEqual(0);
     }
   });
 
-  it('supports searching by food name, alias, and category filtering', () => {
+  it('supports searching by food name, alias, category, and weightBasisFilter', () => {
     const tomatoEggMatches = searchPresetFoods('番茄炒蛋');
     expect(tomatoEggMatches.length).toBeGreaterThanOrEqual(2);
     expect(tomatoEggMatches.some((item) => item.name.includes('番茄炒蛋'))).toBe(true);
@@ -68,6 +89,34 @@ describe('presetFoods domain library', () => {
     expect(vegMatches.length).toBeGreaterThanOrEqual(1);
     expect(vegMatches.every((item) => item.category === '蔬菜菌菇')).toBe(true);
 
+    // Weight basis filtering
+    const rawOnly = searchPresetFoods('', undefined, 'raw');
+    expect(rawOnly.length).toBeGreaterThanOrEqual(36); // 34 prep raw + dry oats + dried yuba
+    expect(rawOnly.every((item) => item.weightBasis === 'raw')).toBe(true);
+    expect(rawOnly.some((item) => item.name === '燕麦片(干)')).toBe(true);
+    expect(rawOnly.some((item) => item.name === '腐竹(干)')).toBe(true);
+
+    const condimentOnly = searchPresetFoods('', undefined, 'condiment');
+    expect(condimentOnly.length).toBeGreaterThanOrEqual(28);
+    expect(condimentOnly.every((item) => item.weightBasis === 'condiment')).toBe(true);
+
+    const cookedOnly = searchPresetFoods('', undefined, 'cooked');
+    expect(cookedOnly.length).toBeGreaterThanOrEqual(100);
+    expect(
+      cookedOnly.every(
+        (item) =>
+          item.weightBasis === 'cooked_plain' ||
+          item.weightBasis === 'cooked_seasoned' ||
+          item.weightBasis === 'packaged'
+      )
+    ).toBe(true);
+    expect(rawOnly.length + condimentOnly.length + cookedOnly.length).toBe(PRESET_FOODS.length);
+
+    // Query + basisFilter combination
+    const rawChicken = searchPresetFoods('鸡胸', undefined, 'raw');
+    expect(rawChicken.some((item) => item.name === '鸡胸肉(生重)')).toBe(true);
+    expect(rawChicken.every((item) => item.weightBasis === 'raw')).toBe(true);
+
     // Empty / whitespace query with category returns all items in that category
     const allFruits = searchPresetFoods('   ', '水果坚果');
     expect(allFruits.length).toBe(PRESET_FOODS.filter((f) => f.category === '水果坚果').length);
@@ -76,7 +125,7 @@ describe('presetFoods domain library', () => {
     expect(searchPresetFoods('').length).toBe(PRESET_FOODS.length);
   });
 
-  it('scales calories and macros accurately by grams and guards negative grams to 0', () => {
+  it('scales calories, macros, and sodium accurately including decimal condiment grams', () => {
     const rice = PRESET_FOODS.find((f) => f.name === '米饭');
     expect(rice).toBeDefined();
     if (!rice) return;
@@ -86,27 +135,63 @@ describe('presetFoods domain library', () => {
       calories: Math.round((rice.caloriesPer100g * 150) / 100),
       proteinG: Math.round(((rice.proteinPer100g * 150) / 100) * 10) / 10,
       carbsG: Math.round(((rice.carbsPer100g * 150) / 100) * 10) / 10,
-      fatG: Math.round(((rice.fatPer100g * 150) / 100) * 10) / 10
+      fatG: Math.round(((rice.fatPer100g * 150) / 100) * 10) / 10,
+      sodiumMg: Math.round((rice.sodiumPer100g * 150) / 100)
     });
+
+    // Precision condiment checks: 1g salt, 0.5g salt, 5g olive oil
+    const salt = PRESET_FOODS.find((f) => f.name === '食盐');
+    expect(salt).toBeDefined();
+    if (salt) {
+      expect(scalePresetFoodByGrams(salt, 1)).toEqual({
+        calories: 0,
+        proteinG: 0,
+        carbsG: 0,
+        fatG: 0,
+        sodiumMg: 393
+      });
+      expect(scalePresetFoodByGrams(salt, 0.5)).toEqual({
+        calories: 0,
+        proteinG: 0,
+        carbsG: 0,
+        fatG: 0,
+        sodiumMg: 197
+      });
+    }
+
+    const oliveOil = PRESET_FOODS.find((f) => f.name === '特级初榨橄榄油');
+    expect(oliveOil).toBeDefined();
+    if (oliveOil) {
+      expect(scalePresetFoodByGrams(oliveOil, 5)).toEqual({
+        calories: 45,
+        proteinG: 0,
+        carbsG: 0,
+        fatG: 5,
+        sodiumMg: 0
+      });
+    }
 
     // Concrete numerical verification using a custom item for precision
     const sample = {
       id: 'sample-food',
       name: '测试食物',
       category: '主食粗粮' as FoodCategory,
+      weightBasis: 'cooked_plain' as WeightBasis,
       defaultServingGrams: 100,
       defaultServingLabel: '1份',
       caloriesPer100g: 116,
       proteinPer100g: 2.6,
       carbsPer100g: 25.9,
-      fatPer100g: 0.3
+      fatPer100g: 0.3,
+      sodiumPer100g: 2
     };
-    // 150g: cal=174, protein=3.9, carbs=38.85 -> 38.9, fat=0.45 -> 0.5
+    // 150g: cal=174, protein=3.9, carbs=38.85 -> 38.9, fat=0.45 -> 0.5, sodium=3
     expect(scalePresetFoodByGrams(sample, 150)).toEqual({
       calories: 174,
       proteinG: 3.9,
       carbsG: 38.9,
-      fatG: 0.5
+      fatG: 0.5,
+      sodiumMg: 3
     });
 
     // Guard negative and zero grams
@@ -114,13 +199,15 @@ describe('presetFoods domain library', () => {
       calories: 0,
       proteinG: 0,
       carbsG: 0,
-      fatG: 0
+      fatG: 0,
+      sodiumMg: 0
     });
     expect(scalePresetFoodByGrams(rice, 0)).toEqual({
       calories: 0,
       proteinG: 0,
       carbsG: 0,
-      fatG: 0
+      fatG: 0,
+      sodiumMg: 0
     });
   });
 });

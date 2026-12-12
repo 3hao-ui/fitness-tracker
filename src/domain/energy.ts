@@ -1,6 +1,13 @@
 import type { MealLog, StrengthExerciseLog, UserProfile, WorkoutLog } from '../types/models';
 import { calculateBaseTdee, calculateBmr } from './metabolism';
 
+export const DEFAULT_TARGET_SODIUM_MG = 2000;
+
+export function sodiumToSaltGrams(sodiumMg: number): number {
+  const safeSodium = Number.isFinite(sodiumMg) ? Math.max(0, sodiumMg) : 0;
+  return Math.round((safeSodium / 393) * 100) / 100;
+}
+
 export function calculateMetCalories(
   metValue: number,
   weightKg: number,
@@ -44,6 +51,8 @@ export interface DailyEnergySummary {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  sodiumMg: number;
+  equivalentSaltG: number;
   totalStrengthVolumeKg: number;
 }
 
@@ -62,6 +71,8 @@ export function summarizeDailyEnergy(
   const proteinG = Math.round(activeMeals.reduce((acc, m) => acc + m.proteinG, 0) * 10) / 10;
   const carbsG = Math.round(activeMeals.reduce((acc, m) => acc + m.carbsG, 0) * 10) / 10;
   const fatG = Math.round(activeMeals.reduce((acc, m) => acc + m.fatG, 0) * 10) / 10;
+  const sodiumMg = Math.round(activeMeals.reduce((acc, m) => acc + (m.sodiumMg ?? 0), 0));
+  const equivalentSaltG = sodiumToSaltGrams(sodiumMg);
 
   const workoutCalories = Math.round(activeWorkouts.reduce((acc, w) => acc + w.caloriesBurned, 0));
   const totalStrengthVolumeKg = Math.round(
@@ -84,6 +95,8 @@ export function summarizeDailyEnergy(
     proteinG,
     carbsG,
     fatG,
+    sodiumMg,
+    equivalentSaltG,
     totalStrengthVolumeKg
   };
 }

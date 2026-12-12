@@ -57,6 +57,7 @@ export function calculateRecommendedGoals(params: {
     targetCalories,
     targetProteinG,
     targetCarbsG,
-    targetFatG
+    targetFatG,
+    targetSodiumMg: 2000
   };
 }
