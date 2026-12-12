@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import {
+  extractJsonObject,
+  parseAiMealResult,
+  parseAiStrengthResult,
+  parseCoachReplyWithOptionalGoals
+} from './schemas';
+
+describe('AI JSON extraction and Zod validation', () => {
+  it('extracts JSON cleanly even when wrapped in markdown fences and extra commentary', () => {
+    const raw =
+      '好的，为你拆解这道家常菜：\n```json\n{"title":"少油番茄炒蛋","portionNote":"1盘约280g","calories":"310","proteinG":16.5,"carbsG":14,"fatG":21,"items":[{"name":"鸡蛋2个","amountDesc":"110g","calories":158,"proteinG":13.6,"carbsG":1.2,"fatG":10.6}]}\n```\n祝用餐愉快！';
+    const meal = parseAiMealResult(raw);
+    expect(meal.title).toBe('少油番茄炒蛋');
+    expect(meal.portionNote).toBe('1盘约280g');
+    expect(meal.calories).toBe(310); // coerced from string "310"
+    expect(meal.proteinG).toBe(16.5);
+    expect(meal.carbsG).toBe(14);
+    expect(meal.fatG).toBe(21);
+    expect(meal.items).toHaveLength(1);
+    expect(meal.items[0]).toEqual({
+      name: '鸡蛋2个',
+      amountDesc: '110g',
+      calories: 158,
+      proteinG: 13.6,
+      carbsG: 1.2,
+      fatG: 10.6
+    });
+  });
+
+  it('parses natural language strength training output into structured sets', () => {
+    const raw = JSON.stringify({
+      title: '胸+三头训练',
+      durationMinutes: 50,
+      metValue: 4.8,
+      exercises: [
+        {
+          name: '平板杠铃卧推',
+          muscleGroup: '胸部',
+          sets: [
+            { weightKg: 60, reps: 10 },
+            { weightKg: 60, reps: 10 }
+          ]
+        }
+      ]
+    });
+    const parsed = parseAiStrengthResult(raw);
+    expect(parsed.title).toBe('胸+三头训练');
+    expect(parsed.durationMinutes).toBe(50);
+    expect(parsed.metValue).toBe(4.8);
+    expect(parsed.exercises).toHaveLength(1);
+    expect(parsed.exercises[0].name).toBe('平板杠铃卧推');
+    expect(parsed.exercises[0].muscleGroup).toBe('胸部');
+    expect(parsed.exercises[0].sets).toEqual([
+      { weightKg: 60, reps: 10 },
+      { weightKg: 60, reps: 10 }
+    ]);
+  });
+
+  it('extracts optional suggestedGoals block from AI coach conversational text', () => {
+    const reply =
+      '根据你 75kg 减脂需求，建议每天摄入 1890 大卡。\n``` califit-goals\n{"bmr":1738,"baseTdee":2346,"targetCalories":1890,"targetProteinG":135,"targetCarbsG":202,"targetFatG":60}\n```';
+    const res = parseCoachReplyWithOptionalGoals(reply);
+    expect(res.cleanText).toBe('根据你 75kg 减脂需求，建议每天摄入 1890 大卡。');
+    expect(res.cleanText).not.toContain('califit-goals');
+    expect(res.suggestedGoals).toEqual({
+      bmr: 1738,
+      baseTdee: 2346,
+      targetCalories: 1890,
+      targetProteinG: 135,
+      targetCarbsG: 202,
+      targetFatG: 60
+    });
+    expect(extractJsonObject('{"ok":1}')).toEqual({ ok: 1 });
+  });
+
+  it('handles coach replies without a goals block cleanly', () => {
+    const reply = '  今天蛋白质还差 35g，晚餐可以加一块 150g 鸡胸肉或两颗水煮蛋。  ';
+    const res = parseCoachReplyWithOptionalGoals(reply);
+    expect(res.cleanText).toBe('今天蛋白质还差 35g，晚餐可以加一块 150g 鸡胸肉或两颗水煮蛋。');
+    expect(res.suggestedGoals).toBeUndefined();
+  });
+
+  it('handles malformed goals block gracefully without crashing', () => {
+    const reply =
+      '建议调整热量缺口。\n```califit-goals\n{ invalid json }\n```\n保持充足睡眠。';
+    const res = parseCoachReplyWithOptionalGoals(reply);
+    expect(res.suggestedGoals).toBeUndefined();
+    expect(res.cleanText).toContain('建议调整热量缺口。');
+    expect(res.cleanText).toContain('保持充足睡眠。');
+    expect(res.cleanText).not.toContain('califit-goals');
+  });
+
+  it('throws a readable Chinese error when text contains no JSON object', () => {
+    expect(() => extractJsonObject('抱歉，我无法识别这张图片')).toThrow(
+      /未返回有效的 JSON/
+    );
+  });
+});
