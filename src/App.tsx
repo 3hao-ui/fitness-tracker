@@ -10,13 +10,14 @@ import {
   Utensils
 } from 'lucide-react';
 import { profileRepo } from './db/database';
+import { CoachAndSettingsPage } from './features/coach/CoachAndSettingsPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { MealsPage } from './features/meals/MealsPage';
 import { ProfileSetupModal } from './features/onboarding/ProfileSetupModal';
 import { WorkoutsPage } from './features/workouts/WorkoutsPage';
 import { hasValidAiKey, useSettingsStore } from './settings/settingsStore';
 import { isSyncConfigured, syncAllTables } from './sync/supabaseSync';
-import { formatDisplayDate, getTodayDateStr } from './utils/date';
+import { getTodayDateStr } from './utils/date';
 
 export type AppTab = 'dashboard' | 'meals' | 'workouts' | 'coach';
 
@@ -34,42 +35,10 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'coach', label: 'AI 教练与设置', mobileLabel: 'AI与设置', icon: Sparkles }
 ];
 
-interface PlaceholderSectionProps {
-  title: string;
-  description: string;
-  selectedDate: string;
-  onBackToDashboard: () => void;
-}
-
-function PlaceholderSection({
-  title,
-  description,
-  selectedDate,
-  onBackToDashboard
-}: PlaceholderSectionProps) {
-  return (
-    <div className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-6 sm:p-8 text-center space-y-3">
-      <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 tabular-nums">
-        当前日期：{formatDisplayDate(selectedDate)}
-      </div>
-      <h2 className="text-lg sm:text-xl font-bold text-slate-900">{title}</h2>
-      <p className="text-sm text-slate-500 max-w-md mx-auto">{description}</p>
-      <div className="pt-2">
-        <button
-          type="button"
-          onClick={onBackToDashboard}
-          className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
-        >
-          返回今日看板
-        </button>
-      </div>
-    </div>
-  );
-}
-
 export function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [coachInitialSubTab, setCoachInitialSubTab] = useState<'chat' | 'settings'>('chat');
+  const [coachSubTabRequestKey, setCoachSubTabRequestKey] = useState(0);
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayDateStr());
   const [syncing, setSyncing] = useState(false);
   const [syncNotice, setSyncNotice] = useState<{ text: string; isError: boolean } | null>(null);
@@ -90,6 +59,7 @@ export function App() {
   const handleNavigate = (tab: AppTab, subAction?: string) => {
     if (tab === 'coach') {
       setCoachInitialSubTab(subAction === 'settings' ? 'settings' : 'chat');
+      setCoachSubTabRequestKey((prev) => prev + 1);
     }
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -287,11 +257,11 @@ export function App() {
           )}
 
           {profile && activeTab === 'coach' && (
-            <PlaceholderSection
-              title={coachInitialSubTab === 'settings' ? '系统与 AI 设置' : 'AI 教练与系统设置'}
-              description="即将接入多模型 AI 密钥配置、个人目标调整、AI 私人营养教练对话与 Supabase 云端同步。"
+            <CoachAndSettingsPage
               selectedDate={selectedDate}
-              onBackToDashboard={() => handleNavigate('dashboard')}
+              profile={profile}
+              initialSubTab={coachInitialSubTab}
+              subTabRequestKey={coachSubTabRequestKey}
             />
           )}
         </main>
