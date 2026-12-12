@@ -165,20 +165,20 @@ export function CoachAndSettingsPage({
         <div
           role="tablist"
           aria-label="AI 教练与设置切换"
-          className="inline-grid grid-cols-2 rounded-2xl bg-slate-200/75 p-1 self-start sm:self-auto w-full sm:w-auto"
+          className="inline-grid grid-cols-2 rounded-2xl bg-slate-200/75 p-1 self-start sm:self-auto w-full sm:w-auto shrink-0"
         >
           <button
             type="button"
             role="tab"
             aria-selected={subTab === 'chat'}
             onClick={() => setSubTab('chat')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer ${
               subTab === 'chat'
                 ? 'bg-white text-emerald-700 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Sparkles className="h-4 w-4" />
+            <Sparkles className="h-4 w-4 shrink-0" />
             <span>AI 营养教练</span>
           </button>
           <button
@@ -186,13 +186,13 @@ export function CoachAndSettingsPage({
             role="tab"
             aria-selected={subTab === 'settings'}
             onClick={() => setSubTab('settings')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer ${
               subTab === 'settings'
                 ? 'bg-white text-emerald-700 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Settings className="h-4 w-4" />
+            <Settings className="h-4 w-4 shrink-0" />
             <span>档案与系统设置</span>
           </button>
         </div>
