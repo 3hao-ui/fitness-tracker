@@ -11,7 +11,9 @@ import {
 } from 'lucide-react';
 import { profileRepo } from './db/database';
 import { DashboardPage } from './features/dashboard/DashboardPage';
+import { MealsPage } from './features/meals/MealsPage';
 import { ProfileSetupModal } from './features/onboarding/ProfileSetupModal';
+import { WorkoutsPage } from './features/workouts/WorkoutsPage';
 import { hasValidAiKey, useSettingsStore } from './settings/settingsStore';
 import { isSyncConfigured, syncAllTables } from './sync/supabaseSync';
 import { formatDisplayDate, getTodayDateStr } from './utils/date';
@@ -67,6 +69,7 @@ function PlaceholderSection({
 
 export function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
+  const [coachInitialSubTab, setCoachInitialSubTab] = useState<'chat' | 'settings'>('chat');
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayDateStr());
   const [syncing, setSyncing] = useState(false);
   const [syncNotice, setSyncNotice] = useState<{ text: string; isError: boolean } | null>(null);
@@ -84,7 +87,10 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [syncNotice]);
 
-  const handleNavigate = (tab: AppTab, _subAction?: string) => {
+  const handleNavigate = (tab: AppTab, subAction?: string) => {
+    if (tab === 'coach') {
+      setCoachInitialSubTab(subAction === 'settings' ? 'settings' : 'chat');
+    }
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -171,7 +177,7 @@ export function App() {
         <div className="p-3.5 border-t border-slate-100 space-y-2.5">
           <button
             type="button"
-            onClick={() => handleNavigate('coach')}
+            onClick={() => handleNavigate('coach', 'settings')}
             className={`w-full flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-medium transition cursor-pointer ${
               aiReady
                 ? 'border-emerald-200/80 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-50'
@@ -216,7 +222,7 @@ export function App() {
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => handleNavigate('coach')}
+              onClick={() => handleNavigate('coach', 'settings')}
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
                 aiReady
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
@@ -269,26 +275,20 @@ export function App() {
           )}
 
           {profile && activeTab === 'meals' && (
-            <PlaceholderSection
-              title="记饮食模块"
-              description="即将接入内置中国食物库快记、常吃收藏夹、手动营养录入与 AI 拍照/自然语言识菜。"
-              selectedDate={selectedDate}
-              onBackToDashboard={() => handleNavigate('dashboard')}
-            />
+            <MealsPage selectedDate={selectedDate} onNavigate={handleNavigate} />
           )}
 
           {profile && activeTab === 'workouts' && (
-            <PlaceholderSection
-              title="记运动模块"
-              description="即将接入有氧运动 MET 估算、力量训练多组重量容量计算与自由热量录入。"
+            <WorkoutsPage
               selectedDate={selectedDate}
-              onBackToDashboard={() => handleNavigate('dashboard')}
+              profile={profile}
+              onNavigate={handleNavigate}
             />
           )}
 
           {profile && activeTab === 'coach' && (
             <PlaceholderSection
-              title="AI 教练与系统设置"
+              title={coachInitialSubTab === 'settings' ? '系统与 AI 设置' : 'AI 教练与系统设置'}
               description="即将接入多模型 AI 密钥配置、个人目标调整、AI 私人营养教练对话与 Supabase 云端同步。"
               selectedDate={selectedDate}
               onBackToDashboard={() => handleNavigate('dashboard')}
