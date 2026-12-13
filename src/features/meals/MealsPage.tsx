@@ -22,6 +22,7 @@ import { sodiumToSaltGrams } from '../../domain/energy';
 import {
   FOOD_CATEGORIES,
   PRESET_FOODS,
+  isHighPotassiumFood,
   scalePresetFoodByGrams,
   searchPresetFoods,
   type FoodCategory,
@@ -185,6 +186,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
 
   // Library search & inline picker state
   const [basisFilter, setBasisFilter] = useState<WeightBasisFilter>('all');
+  const [onlyHighPotassium, setOnlyHighPotassium] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<FoodCategory | '全部'>('全部');
   const [expandedFoodId, setExpandedFoodId] = useState<string | null>(null);
@@ -207,6 +209,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
   const [manualCalories, setManualCalories] = useState('');
   const [manualSodiumMg, setManualSodiumMg] = useState('');
   const [manualSaltG, setManualSaltG] = useState('');
+  const [manualPotassiumMg, setManualPotassiumMg] = useState('');
   const [autoCalcCalories, setAutoCalcCalories] = useState(true);
   const [manualSaveFav, setManualSaveFav] = useState(false);
   const [manualError, setManualError] = useState<string | null>(null);
@@ -231,7 +234,8 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
     const carbsG = roundOneDecimal(dailyMeals.reduce((sum, m) => sum + m.carbsG, 0));
     const fatG = roundOneDecimal(dailyMeals.reduce((sum, m) => sum + m.fatG, 0));
     const sodiumMg = Math.round(dailyMeals.reduce((sum, m) => sum + (m.sodiumMg ?? 0), 0));
-    return { calories, proteinG, carbsG, fatG, sodiumMg };
+    const potassiumMg = Math.round(dailyMeals.reduce((sum, m) => sum + (m.potassiumMg ?? 0), 0));
+    return { calories, proteinG, carbsG, fatG, sodiumMg, potassiumMg };
   }, [dailyMeals]);
 
   const prepBowlTotals = useMemo(() => {
@@ -240,7 +244,10 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
     const carbsG = roundOneDecimal(prepBowlItems.reduce((sum, item) => sum + item.carbsG, 0));
     const fatG = roundOneDecimal(prepBowlItems.reduce((sum, item) => sum + item.fatG, 0));
     const sodiumMg = Math.round(prepBowlItems.reduce((sum, item) => sum + (item.sodiumMg ?? 0), 0));
-    return { calories, proteinG, carbsG, fatG, sodiumMg };
+    const potassiumMg = Math.round(
+      prepBowlItems.reduce((sum, item) => sum + (item.potassiumMg ?? 0), 0)
+    );
+    return { calories, proteinG, carbsG, fatG, sodiumMg, potassiumMg };
   }, [prepBowlItems]);
 
   const defaultPrepBowlTitle = useMemo(() => {
@@ -249,33 +256,43 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
     return `自制备餐：${prepBowlItems[0].name}等 ${prepBowlItems.length} 项`;
   }, [prepBowlItems]);
 
-  const filteredPresetFoods = useMemo(
-    () =>
-      searchPresetFoods(
-        searchQuery,
-        selectedCategory === '全部' ? undefined : selectedCategory,
-        basisFilter
-      ),
-    [searchQuery, selectedCategory, basisFilter]
+  const highPotassiumTotalCount = useMemo(
+    () => PRESET_FOODS.filter(isHighPotassiumFood).length,
+    []
   );
+
+  const filteredPresetFoods = useMemo(() => {
+    const base = searchPresetFoods(
+      searchQuery,
+      selectedCategory === '全部' ? undefined : selectedCategory,
+      basisFilter
+    );
+    return onlyHighPotassium ? base.filter(isHighPotassiumFood) : base;
+  }, [searchQuery, selectedCategory, basisFilter, onlyHighPotassium]);
 
   const globalQueryMatchesCount = useMemo(() => {
     if (
       filteredPresetFoods.length > 0 ||
       !searchQuery.trim() ||
-      (selectedCategory === '全部' && basisFilter === 'all')
+      (selectedCategory === '全部' && basisFilter === 'all' && !onlyHighPotassium)
     ) {
       return 0;
     }
     return searchPresetFoods(searchQuery, undefined, 'all').length;
-  }, [filteredPresetFoods.length, searchQuery, selectedCategory, basisFilter]);
+  }, [filteredPresetFoods.length, searchQuery, selectedCategory, basisFilter, onlyHighPotassium]);
 
   const visiblePresetFoods = useMemo(() => {
-    if (showAllLibrary || searchQuery.trim() || selectedCategory !== '全部' || basisFilter !== 'all') {
+    if (
+      showAllLibrary ||
+      searchQuery.trim() ||
+      selectedCategory !== '全部' ||
+      basisFilter !== 'all' ||
+      onlyHighPotassium
+    ) {
       return filteredPresetFoods;
     }
     return filteredPresetFoods.slice(0, 36);
-  }, [filteredPresetFoods, showAllLibrary, searchQuery, selectedCategory, basisFilter]);
+  }, [filteredPresetFoods, showAllLibrary, searchQuery, selectedCategory, basisFilter, onlyHighPotassium]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -359,7 +376,8 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
       proteinG: scaled.proteinG,
       carbsG: scaled.carbsG,
       fatG: scaled.fatG,
-      sodiumMg: scaled.sodiumMg
+      sodiumMg: scaled.sodiumMg,
+      potassiumMg: scaled.potassiumMg
     };
 
     setPrepBowlItems((prev) => [...prev, nextSubItem]);
@@ -396,6 +414,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
         carbsG: prepBowlTotals.carbsG,
         fatG: prepBowlTotals.fatG,
         sodiumMg: prepBowlTotals.sodiumMg,
+        potassiumMg: prepBowlTotals.potassiumMg,
         items: copiedItems,
         source: 'preset'
       });
@@ -409,6 +428,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
           carbsG: prepBowlTotals.carbsG,
           fatG: prepBowlTotals.fatG,
           sodiumMg: prepBowlTotals.sodiumMg,
+          potassiumMg: prepBowlTotals.potassiumMg,
           timingTag,
           items: copiedItems
         });
@@ -445,6 +465,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
       carbsG: scaled.carbsG,
       fatG: scaled.fatG,
       sodiumMg: scaled.sodiumMg,
+      potassiumMg: scaled.potassiumMg,
       items: [
         {
           name: item.name,
@@ -453,7 +474,8 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
           proteinG: scaled.proteinG,
           carbsG: scaled.carbsG,
           fatG: scaled.fatG,
-          sodiumMg: scaled.sodiumMg
+          sodiumMg: scaled.sodiumMg,
+          potassiumMg: scaled.potassiumMg
         }
       ],
       source: 'preset'
@@ -468,6 +490,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
         carbsG: scaled.carbsG,
         fatG: scaled.fatG,
         sodiumMg: scaled.sodiumMg,
+        potassiumMg: scaled.potassiumMg,
         timingTag
       });
     }
@@ -495,6 +518,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
       carbsG: fav.carbsG,
       fatG: fav.fatG,
       sodiumMg: fav.sodiumMg ?? 0,
+      potassiumMg: fav.potassiumMg ?? 0,
       items: fav.items ? fav.items.map((sub) => ({ ...sub })) : [],
       source: 'favorite'
     });
@@ -515,14 +539,22 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
     const carbsG = Math.max(0, roundOneDecimal(Number(manualCarbs) || 0));
     const fatG = Math.max(0, roundOneDecimal(Number(manualFat) || 0));
     const sodiumMg = Math.max(0, Math.round(Number(manualSodiumMg) || 0));
+    const potassiumMg = Math.max(0, Math.round(Number(manualPotassiumMg) || 0));
     const parsedCalories = Number(manualCalories);
     const calories =
       manualCalories.trim() !== '' && Number.isFinite(parsedCalories) && parsedCalories >= 0
         ? Math.round(parsedCalories)
         : Math.round(4 * proteinG + 4 * carbsG + 9 * fatG);
 
-    if (calories <= 0 && proteinG === 0 && carbsG === 0 && fatG === 0 && sodiumMg === 0) {
-      setManualError('请填写热量、三大营养素或钠含量数值');
+    if (
+      calories <= 0 &&
+      proteinG === 0 &&
+      carbsG === 0 &&
+      fatG === 0 &&
+      sodiumMg === 0 &&
+      potassiumMg === 0
+    ) {
+      setManualError('请填写热量、三大营养素或钠/钾含量数值');
       return;
     }
 
@@ -542,6 +574,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
         carbsG,
         fatG,
         sodiumMg,
+        potassiumMg,
         items: [],
         source: 'manual'
       });
@@ -555,6 +588,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
           carbsG,
           fatG,
           sodiumMg,
+          potassiumMg,
           timingTag
         });
       }
@@ -567,6 +601,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
       setManualCalories('');
       setManualSodiumMg('');
       setManualSaltG('');
+      setManualPotassiumMg('');
       setManualSaveFav(false);
       showToast(
         manualSaveFav
@@ -587,6 +622,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
       carbsG: meal.carbsG,
       fatG: meal.fatG,
       sodiumMg: meal.sodiumMg ?? 0,
+      potassiumMg: meal.potassiumMg ?? 0,
       timingTag: meal.timingTag,
       items: meal.items.length > 0 ? meal.items.map((sub) => ({ ...sub })) : undefined
     });
@@ -626,7 +662,8 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
             <div className="text-[11px] text-emerald-700 font-medium">当日已摄入</div>
             <div className="text-sm font-bold text-emerald-800">{dailyTotals.calories} kcal</div>
             <div className="text-[11px] text-indigo-700 font-medium">
-              钠 {dailyTotals.sodiumMg} mg (≈ {sodiumToSaltGrams(dailyTotals.sodiumMg)}g 盐)
+              钠 {dailyTotals.sodiumMg}mg (≈{sodiumToSaltGrams(dailyTotals.sodiumMg)}g盐) ·{' '}
+              <span className="text-teal-700">钾 {dailyTotals.potassiumMg}mg</span>
             </div>
           </div>
         </div>
@@ -693,8 +730,8 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
           )}
 
           {timingTag === 'pre_workout' && (
-            <div className="rounded-xl border border-amber-200/80 bg-amber-50/80 px-3 py-2 text-[11px] sm:text-xs font-medium text-amber-800">
-              ⚡ 练前 60~90 分钟建议：好消化快碳/中GI碳水 + 适中蛋白 + 低脂防胀胃
+            <div className="rounded-xl border border-amber-200/80 bg-amber-50/80 px-3 py-2 text-[11px] sm:text-xs font-medium text-amber-800 leading-relaxed">
+              ⚡ 练前 30~60 分钟泵感秘籍：好消化碳水 + 适中蛋白 + 低脂，搭配 0.5~1g 海盐/食盐（约200~400mg钠）与 400ml 水可提升血浆容量，显著增强训练充血与血管泵感！
             </div>
           )}
         </div>
@@ -827,6 +864,9 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
                         {(fav.sodiumMg ?? 0) > 0 && (
                           <span className="text-indigo-600 font-medium">钠{fav.sodiumMg}mg</span>
                         )}
+                        {(fav.potassiumMg ?? 0) > 0 && (
+                          <span className="text-teal-700 font-medium">钾{fav.potassiumMg}mg</span>
+                        )}
                       </div>
                     </div>
 
@@ -904,6 +944,11 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
                         <span className="text-indigo-600 font-medium">
                           钠 {sub.sodiumMg ?? 0}mg
                         </span>
+                        {(sub.potassiumMg ?? 0) > 0 && (
+                          <span className="text-teal-700 font-medium">
+                            钾 {sub.potassiumMg}mg
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -930,9 +975,14 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
                     {prepBowlTotals.fatG}g
                   </span>
                 </div>
-                <span className="rounded-full bg-indigo-50 border border-indigo-200/80 px-2.5 py-0.5 font-semibold text-indigo-700">
-                  总钠 {prepBowlTotals.sodiumMg} mg (≈ {sodiumToSaltGrams(prepBowlTotals.sodiumMg)}g 盐)
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded-full bg-indigo-50 border border-indigo-200/80 px-2.5 py-0.5 font-semibold text-indigo-700">
+                    总钠 {prepBowlTotals.sodiumMg} mg (≈ {sodiumToSaltGrams(prepBowlTotals.sodiumMg)}g 盐)
+                  </span>
+                  <span className="rounded-full bg-teal-50 border border-teal-200/80 px-2.5 py-0.5 font-semibold text-teal-700">
+                    总钾 {prepBowlTotals.potassiumMg} mg
+                  </span>
+                </div>
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-0.5">
@@ -983,39 +1033,56 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
               </span>
             </div>
 
-            {/* Weight-Basis Filter Switcher */}
-            <div
-              className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1"
-              role="radiogroup"
-              aria-label="计重方式筛选"
-            >
-              {BASIS_FILTER_OPTIONS.map((opt) => {
-                const active = basisFilter === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => {
-                      setBasisFilter(opt.id);
-                      setSelectedCategory('全部');
-                      setShowAllLibrary(false);
-                    }}
-                    className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
-                      active
-                        ? opt.id === 'condiment'
-                          ? 'bg-violet-600 text-white border-violet-600 shadow-sm'
-                          : opt.id === 'cooked'
-                            ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
-                            : 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+            {/* Weight-Basis Filter Switcher & High-K Toggle */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div
+                className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1"
+                role="radiogroup"
+                aria-label="计重方式筛选"
+              >
+                {BASIS_FILTER_OPTIONS.map((opt) => {
+                  const active = basisFilter === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => {
+                        setBasisFilter(opt.id);
+                        setSelectedCategory('全部');
+                        setShowAllLibrary(false);
+                      }}
+                      className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
+                        active
+                          ? opt.id === 'condiment'
+                            ? 'bg-violet-600 text-white border-violet-600 shadow-sm'
+                            : opt.id === 'cooked'
+                              ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+                              : 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  aria-pressed={onlyHighPotassium}
+                  onClick={() => {
+                    setOnlyHighPotassium((prev) => !prev);
+                    setShowAllLibrary(false);
+                  }}
+                  className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold border transition cursor-pointer tabular-nums ${
+                    onlyHighPotassium
+                      ? 'bg-lime-600 text-white border-lime-600 shadow-sm'
+                      : 'bg-lime-50 text-lime-700 border-lime-200/80 hover:bg-lime-100/80'
+                  }`}
+                >
+                  🍌 只看高钾消水肿 ({highPotassiumTotalCount})
+                </button>
+              </div>
             </div>
 
             {/* Search Input */}
@@ -1078,6 +1145,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
                       onClick={() => {
                         setSelectedCategory('全部');
                         setBasisFilter('all');
+                        setOnlyHighPotassium(false);
                       }}
                       className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 transition cursor-pointer"
                     >
@@ -1103,6 +1171,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
                   const basisBadge = WEIGHT_BASIS_BADGES[item.weightBasis];
                   const isCondiment = item.weightBasis === 'condiment';
                   const isRaw = item.weightBasis === 'raw';
+                  const isHighK = isHighPotassiumFood(item);
                   const halfServingGrams = Math.max(10, Math.round(item.defaultServingGrams * 0.5));
 
                   const quickGramOptions: Array<{ label: string; grams: number }> = isCondiment
@@ -1155,6 +1224,11 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
                             >
                               {basisBadge.label}
                             </span>
+                            {isHighK && (
+                              <span className="rounded-md border px-1.5 py-0.5 text-[10px] font-semibold bg-lime-50 text-lime-700 border-lime-200/80">
+                                🍌 高钾消水肿
+                              </span>
+                            )}
                             <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
                               {item.category}
                             </span>
@@ -1167,6 +1241,11 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
                             {(isCondiment || defaultScaled.sodiumMg >= 150) && (
                               <span className="text-indigo-600 font-medium">
                                 钠 {defaultScaled.sodiumMg}mg/份
+                              </span>
+                            )}
+                            {(isHighK || defaultScaled.potassiumMg >= 250) && (
+                              <span className="text-teal-700 font-medium">
+                                钾 {defaultScaled.potassiumMg}mg/份
                               </span>
                             )}
                           </div>
@@ -1263,22 +1342,26 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
                                 </div>
                               </div>
 
-                              <div
-                                className={`flex items-center justify-between rounded-lg px-2.5 py-1 text-xs tabular-nums ${
-                                  isCondiment
-                                    ? 'bg-violet-50 border border-violet-200/70 text-violet-800 font-semibold'
-                                    : 'bg-indigo-50/60 border border-indigo-100 text-indigo-700 font-medium'
-                                }`}
-                              >
-                                <span>钠含量</span>
-                                <span>
-                                  钠 {liveScaled.sodiumMg} mg
-                                  {isCondiment
-                                    ? ` (≈ ${sodiumToSaltGrams(liveScaled.sodiumMg)}g 盐)`
-                                    : liveScaled.sodiumMg > 0
-                                      ? ` (≈ ${sodiumToSaltGrams(liveScaled.sodiumMg)}g 盐)`
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                <div
+                                  className={`flex items-center justify-between rounded-lg px-2.5 py-1 text-xs tabular-nums ${
+                                    isCondiment
+                                      ? 'bg-violet-50 border border-violet-200/70 text-violet-800 font-semibold'
+                                      : 'bg-indigo-50/60 border border-indigo-100 text-indigo-700 font-medium'
+                                  }`}
+                                >
+                                  <span>钠含量</span>
+                                  <span>
+                                    钠 {liveScaled.sodiumMg}mg
+                                    {isCondiment || liveScaled.sodiumMg > 0
+                                      ? ` (≈${sodiumToSaltGrams(liveScaled.sodiumMg)}g盐)`
                                       : ''}
-                                </span>
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between rounded-lg px-2.5 py-1 text-xs tabular-nums bg-teal-50/70 border border-teal-100 text-teal-800 font-medium">
+                                  <span>钾含量</span>
+                                  <span>钾 {liveScaled.potassiumMg}mg</span>
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -1332,6 +1415,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
                   !searchQuery.trim() &&
                   selectedCategory === '全部' &&
                   basisFilter === 'all' &&
+                  !onlyHighPotassium &&
                   filteredPresetFoods.length > visiblePresetFoods.length && (
                     <button
                       type="button"
@@ -1502,9 +1586,9 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
             </label>
           </div>
 
-          {/* Optional Sodium & Salt Converter */}
+          {/* Optional Sodium, Salt Converter & Potassium */}
           <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/40 p-3 space-y-2">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div className="space-y-1">
                 <label
                   htmlFor="manual-sodium"
@@ -1554,6 +1638,26 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
                   }}
                   placeholder="例如：1 或 1.5（1g 盐 ≈ 393mg 钠）"
                   className="w-full rounded-xl border border-indigo-200/80 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label
+                  htmlFor="manual-potassium"
+                  className="block text-xs font-medium text-teal-800"
+                >
+                  钾含量 (mg)（选填）
+                </label>
+                <input
+                  id="manual-potassium"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  step={1}
+                  value={manualPotassiumMg}
+                  onChange={(e) => setManualPotassiumMg(e.target.value)}
+                  placeholder="例如：420（助消肿锁水）"
+                  className="w-full rounded-xl border border-teal-200/80 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                 />
               </div>
             </div>
@@ -1615,6 +1719,8 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
             <span className="font-medium text-indigo-700">
               钠 {dailyTotals.sodiumMg} mg (≈ {sodiumToSaltGrams(dailyTotals.sodiumMg)}g 盐)
             </span>
+            <span className="text-slate-300">|</span>
+            <span className="font-medium text-teal-700">钾 {dailyTotals.potassiumMg} mg</span>
           </div>
         </div>
 
@@ -1681,6 +1787,11 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
                             钠 {meal.sodiumMg}mg
                           </span>
                         )}
+                        {(meal.potassiumMg ?? 0) > 0 && (
+                          <span className="rounded-md bg-teal-50 px-1.5 py-0.5 font-medium text-teal-700">
+                            钾 {meal.potassiumMg}mg
+                          </span>
+                        )}
                       </div>
                       {meal.items.length > 0 && (
                         <div className="mt-1.5 flex flex-wrap gap-1">
@@ -1693,6 +1804,9 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
                               <span>{sub.amountDesc}</span>
                               {(sub.sodiumMg ?? 0) > 0 && (
                                 <span className="text-indigo-600">钠{sub.sodiumMg}mg</span>
+                              )}
+                              {(sub.potassiumMg ?? 0) > 0 && (
+                                <span className="text-teal-700">钾{sub.potassiumMg}mg</span>
                               )}
                             </span>
                           ))}

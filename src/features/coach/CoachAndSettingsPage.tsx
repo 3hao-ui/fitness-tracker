@@ -22,7 +22,11 @@ import {
   workoutRepo
 } from '../../db/database';
 import { DEFAULT_TARGET_WATER_ML } from '../../domain/carbCycle';
-import { DEFAULT_TARGET_SODIUM_MG, summarizeDailyEnergy } from '../../domain/energy';
+import {
+  DEFAULT_TARGET_POTASSIUM_MG,
+  DEFAULT_TARGET_SODIUM_MG,
+  summarizeDailyEnergy
+} from '../../domain/energy';
 import { hasValidAiKey, useSettingsStore } from '../../settings/settingsStore';
 import type { CarbDayType, RecommendedGoals, UserProfile } from '../../types/models';
 import { formatDisplayDate, getTodayDateStr } from '../../utils/date';
@@ -144,6 +148,8 @@ export function CoachAndSettingsPage({
         targetCarbsG: Math.round(goals.targetCarbsG),
         targetFatG: Math.round(goals.targetFatG),
         targetSodiumMg: goals.targetSodiumMg ?? profile.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG,
+        targetPotassiumMg:
+          goals.targetPotassiumMg ?? profile.targetPotassiumMg ?? DEFAULT_TARGET_POTASSIUM_MG,
         targetWaterMl: goals.targetWaterMl ?? profile.targetWaterMl ?? DEFAULT_TARGET_WATER_ML
       });
       setAppliedMessageIds((prev) => ({ ...prev, [messageId]: true }));

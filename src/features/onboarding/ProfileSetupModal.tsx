@@ -2,7 +2,11 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Activity, Flame, RotateCcw, ShieldCheck, Sparkles, Target } from 'lucide-react';
 import { profileRepo, weightRepo } from '../../db/database';
 import { DEFAULT_TARGET_WATER_ML } from '../../domain/carbCycle';
-import { DEFAULT_TARGET_SODIUM_MG, sodiumToSaltGrams } from '../../domain/energy';
+import {
+  DEFAULT_TARGET_POTASSIUM_MG,
+  DEFAULT_TARGET_SODIUM_MG,
+  sodiumToSaltGrams
+} from '../../domain/energy';
 import { calculateRecommendedGoals } from '../../domain/metabolism';
 import type { ActivityLevel, Gender, GoalType, UserProfile } from '../../types/models';
 import { getTodayDateStr } from '../../utils/date';
@@ -72,6 +76,9 @@ export function ProfileSetupModal({ onCompleted }: ProfileSetupModalProps) {
   const [targetSodiumInput, setTargetSodiumInput] = useState(
     String(recommended.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG)
   );
+  const [targetPotassiumInput, setTargetPotassiumInput] = useState(
+    String(recommended.targetPotassiumMg ?? DEFAULT_TARGET_POTASSIUM_MG)
+  );
   const [targetWaterInput, setTargetWaterInput] = useState(
     String(recommended.targetWaterMl ?? DEFAULT_TARGET_WATER_ML)
   );
@@ -86,6 +93,9 @@ export function ProfileSetupModal({ onCompleted }: ProfileSetupModalProps) {
       setTargetCarbsInput(String(recommended.targetCarbsG));
       setTargetFatInput(String(recommended.targetFatG));
       setTargetSodiumInput(String(recommended.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG));
+      setTargetPotassiumInput(
+        String(recommended.targetPotassiumMg ?? DEFAULT_TARGET_POTASSIUM_MG)
+      );
       setTargetWaterInput(String(recommended.targetWaterMl ?? DEFAULT_TARGET_WATER_ML));
     }
   }, [recommended, isCustomTargets]);
@@ -97,6 +107,7 @@ export function ProfileSetupModal({ onCompleted }: ProfileSetupModalProps) {
     setTargetCarbsInput(String(recommended.targetCarbsG));
     setTargetFatInput(String(recommended.targetFatG));
     setTargetSodiumInput(String(recommended.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG));
+    setTargetPotassiumInput(String(recommended.targetPotassiumMg ?? DEFAULT_TARGET_POTASSIUM_MG));
     setTargetWaterInput(String(recommended.targetWaterMl ?? DEFAULT_TARGET_WATER_ML));
   };
 
@@ -115,7 +126,12 @@ export function ProfileSetupModal({ onCompleted }: ProfileSetupModalProps) {
     const targetSodiumMg =
       Number.isFinite(parsedSodium) && parsedSodium >= 200 && parsedSodium <= 10000
         ? parsedSodium
-        : DEFAULT_TARGET_SODIUM_MG;
+        : (recommended.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG);
+    const parsedPotassium = Math.round(Number(targetPotassiumInput));
+    const targetPotassiumMg =
+      Number.isFinite(parsedPotassium) && parsedPotassium >= 500 && parsedPotassium <= 12000
+        ? parsedPotassium
+        : (recommended.targetPotassiumMg ?? DEFAULT_TARGET_POTASSIUM_MG);
     const parsedWater = Math.round(Number(targetWaterInput));
     const targetWaterMl =
       Number.isFinite(parsedWater) && parsedWater >= 500 && parsedWater <= 12000
@@ -164,6 +180,7 @@ export function ProfileSetupModal({ onCompleted }: ProfileSetupModalProps) {
         targetCarbsG,
         targetFatG,
         targetSodiumMg,
+        targetPotassiumMg,
         targetWaterMl,
         includeWorkoutInBudget: true,
         enableCarbCycle: false
@@ -505,7 +522,8 @@ export function ProfileSetupModal({ onCompleted }: ProfileSetupModalProps) {
                     htmlFor="setup-target-sodium"
                     className="text-xs font-medium text-indigo-800"
                   >
-                    每日钠目标上限 (mg) · 默认 2000mg
+                    每日钠基础目标 (mg) · 按活动量推荐{' '}
+                    {recommended.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG}mg
                   </label>
                   <div className="flex items-center gap-2">
                     <input
@@ -530,10 +548,38 @@ export function ProfileSetupModal({ onCompleted }: ProfileSetupModalProps) {
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <label
+                    htmlFor="setup-target-potassium"
+                    className="text-xs font-medium text-teal-800"
+                  >
+                    每日钾目标 (mg) · 按活动量推荐{' '}
+                    {recommended.targetPotassiumMg ?? DEFAULT_TARGET_POTASSIUM_MG}mg
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="setup-target-potassium"
+                      type="number"
+                      inputMode="numeric"
+                      min={500}
+                      max={12000}
+                      step={100}
+                      value={targetPotassiumInput}
+                      onChange={(e) => {
+                        setIsCustomTargets(true);
+                        setTargetPotassiumInput(e.target.value);
+                      }}
+                      className="w-28 rounded-xl border border-teal-200 bg-white px-3 py-1.5 text-sm font-semibold text-teal-800 tabular-nums focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                    />
+                    <span className="text-xs font-medium text-teal-700">助锁水消肿</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <label
                     htmlFor="setup-target-water"
                     className="text-xs font-medium text-sky-800"
                   >
-                    每日饮水目标 (ml) · 按体重推荐 {recommended.targetWaterMl ?? DEFAULT_TARGET_WATER_ML}ml
+                    每日饮水基础目标 (ml) · 按体重与活动量推荐{' '}
+                    {recommended.targetWaterMl ?? DEFAULT_TARGET_WATER_ML}ml
                   </label>
                   <div className="flex items-center gap-2">
                     <input

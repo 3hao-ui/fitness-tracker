@@ -27,7 +27,11 @@ import {
 import { exportBackupJson, importBackupJson } from '../../db/backup';
 import { profileRepo, weightRepo } from '../../db/database';
 import { DEFAULT_TARGET_WATER_ML } from '../../domain/carbCycle';
-import { DEFAULT_TARGET_SODIUM_MG, sodiumToSaltGrams } from '../../domain/energy';
+import {
+  DEFAULT_TARGET_POTASSIUM_MG,
+  DEFAULT_TARGET_SODIUM_MG,
+  sodiumToSaltGrams
+} from '../../domain/energy';
 import { calculateRecommendedGoals } from '../../domain/metabolism';
 import {
   AI_PROVIDER_PRESETS,
@@ -146,6 +150,9 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
   const [targetSodiumInput, setTargetSodiumInput] = useState(
     String(profile.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG)
   );
+  const [targetPotassiumInput, setTargetPotassiumInput] = useState(
+    String(profile.targetPotassiumMg ?? DEFAULT_TARGET_POTASSIUM_MG)
+  );
   const [targetWaterInput, setTargetWaterInput] = useState(
     String(profile.targetWaterMl ?? DEFAULT_TARGET_WATER_ML)
   );
@@ -166,6 +173,7 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
     setTargetCarbsInput(String(profile.targetCarbsG));
     setTargetFatInput(String(profile.targetFatG));
     setTargetSodiumInput(String(profile.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG));
+    setTargetPotassiumInput(String(profile.targetPotassiumMg ?? DEFAULT_TARGET_POTASSIUM_MG));
     setTargetWaterInput(String(profile.targetWaterMl ?? DEFAULT_TARGET_WATER_ML));
   }, [profile]);
 
@@ -256,6 +264,7 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
     setTargetCarbsInput(String(rec.targetCarbsG));
     setTargetFatInput(String(rec.targetFatG));
     setTargetSodiumInput(String(rec.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG));
+    setTargetPotassiumInput(String(rec.targetPotassiumMg ?? DEFAULT_TARGET_POTASSIUM_MG));
     setTargetWaterInput(String(rec.targetWaterMl ?? DEFAULT_TARGET_WATER_ML));
     setProfileNotice({
       type: 'info',
@@ -275,6 +284,7 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
     const targetCarbsG = Math.round(Number(targetCarbsInput));
     const targetFatG = Math.round(Number(targetFatInput));
     const targetSodiumMg = Math.round(Number(targetSodiumInput));
+    const targetPotassiumMg = Math.round(Number(targetPotassiumInput));
     const targetWaterMl = Math.round(Number(targetWaterInput));
 
     if (!Number.isFinite(age) || age < 10 || age > 110) {
@@ -305,11 +315,19 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
       return;
     }
     if (!Number.isFinite(targetSodiumMg) || targetSodiumMg < 200 || targetSodiumMg > 10000) {
-      setProfileNotice({ type: 'error', text: '每日钠目标上限需在 200 ~ 10000 mg 之间' });
+      setProfileNotice({ type: 'error', text: '每日钠基础目标需在 200 ~ 10000 mg 之间' });
+      return;
+    }
+    if (
+      !Number.isFinite(targetPotassiumMg) ||
+      targetPotassiumMg < 500 ||
+      targetPotassiumMg > 12000
+    ) {
+      setProfileNotice({ type: 'error', text: '每日钾目标需在 500 ~ 12000 mg 之间' });
       return;
     }
     if (!Number.isFinite(targetWaterMl) || targetWaterMl < 500 || targetWaterMl > 12000) {
-      setProfileNotice({ type: 'error', text: '每日饮水目标需在 500 ~ 12000 ml 之间' });
+      setProfileNotice({ type: 'error', text: '每日饮水基础目标需在 500 ~ 12000 ml 之间' });
       return;
     }
 
@@ -328,6 +346,7 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
         targetCarbsG,
         targetFatG,
         targetSodiumMg,
+        targetPotassiumMg,
         targetWaterMl,
         includeWorkoutInBudget,
         enableCarbCycle
@@ -875,10 +894,11 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
                   htmlFor="settings-sodium"
                   className="block text-xs font-semibold text-indigo-800"
                 >
-                  每日钠目标上限 (mg)
+                  每日钠基础目标 (mg)
                 </label>
                 <p className="text-[11px] text-slate-500">
-                  日常推荐 2000mg；备赛控钠冲刺期可按需调整
+                  运动流汗与碳循环日会在看板自动动态加成；按当前活动量推荐{' '}
+                  {recommendedPreview.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG}mg
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -902,13 +922,44 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
             <div className="pt-2 border-t border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="space-y-0.5">
                 <label
+                  htmlFor="settings-potassium"
+                  className="block text-xs font-semibold text-teal-800"
+                >
+                  每日钾目标 (mg)
+                </label>
+                <p className="text-[11px] text-slate-500">
+                  日常推荐 3500~4200mg，高钾助细胞内锁水防浮肿
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <input
+                  id="settings-potassium"
+                  type="number"
+                  inputMode="numeric"
+                  min={500}
+                  max={12000}
+                  step={100}
+                  value={targetPotassiumInput}
+                  onChange={(e) => setTargetPotassiumInput(e.target.value)}
+                  className="w-28 rounded-xl border border-teal-200 bg-white px-3 py-2 text-sm font-bold text-teal-800 tabular-nums focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                />
+                <span className="rounded-lg bg-teal-50 border border-teal-200/70 px-2.5 py-1.5 text-xs font-semibold text-teal-700 tabular-nums whitespace-nowrap">
+                  推荐 {recommendedPreview.targetPotassiumMg ?? DEFAULT_TARGET_POTASSIUM_MG} mg
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="space-y-0.5">
+                <label
                   htmlFor="settings-water"
                   className="block text-xs font-semibold text-sky-800"
                 >
-                  每日饮水目标 (ml)
+                  每日饮水基础目标 (ml)
                 </label>
                 <p className="text-[11px] text-slate-500">
-                  日常健身推荐 2500~3500ml；备赛高水合期通常 4000~6000ml
+                  运动流汗与碳循环日会在看板自动动态加成；按体重与活动量推荐{' '}
+                  {recommendedPreview.targetWaterMl ?? DEFAULT_TARGET_WATER_ML}ml
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">

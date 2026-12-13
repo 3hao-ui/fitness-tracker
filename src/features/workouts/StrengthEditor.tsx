@@ -17,7 +17,9 @@ import { workoutRepo } from '../../db/database';
 import {
   calculateMetCalories,
   calculateStrengthVolumeKg,
-  inferStrengthMet
+  estimateWorkoutSweatLoss,
+  inferStrengthMet,
+  sodiumToSaltGrams
 } from '../../domain/energy';
 import {
   MUSCLE_GROUPS,
@@ -92,6 +94,16 @@ export function StrengthEditor({
   const finalCaloriesBurned = isManualCalories
     ? Math.max(0, Math.round(Number(manualCalories) || 0))
     : estimatedMetCalories;
+
+  const strengthSweatEstimate = useMemo(
+    () =>
+      estimateWorkoutSweatLoss({
+        category: 'strength',
+        durationMinutes: Math.max(0, Math.round(durationMinutes) || 0),
+        metValue: effectiveMet
+      }),
+    [durationMinutes, effectiveMet]
+  );
 
   const handleAiParse = async () => {
     if (aiParsing) return;
@@ -658,6 +670,14 @@ export function StrengthEditor({
             </div>
           )}
         </div>
+
+        {(strengthSweatEstimate.sweatSodiumMg > 0 || strengthSweatEstimate.sweatWaterMl > 0) && (
+          <div className="rounded-xl border border-sky-200/80 bg-gradient-to-r from-sky-50/90 to-cyan-50/80 px-3.5 py-2.5 text-xs font-medium text-sky-900 leading-relaxed tabular-nums">
+            💦 本次训练预计排汗需额外回补约 +{strengthSweatEstimate.sweatSodiumMg}mg 钠（≈
+            {sodiumToSaltGrams(strengthSweatEstimate.sweatSodiumMg)}g盐）与 +
+            {strengthSweatEstimate.sweatWaterMl}ml 水，保存后将自动叠加到今日看板动态目标
+          </div>
+        )}
 
         {formError && (
           <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">

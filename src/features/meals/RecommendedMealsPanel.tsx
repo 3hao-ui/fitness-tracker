@@ -21,11 +21,7 @@ import { generateCustomPrepRecipeWithAi } from '../../ai/aiClient';
 import type { AiCustomRecipeResult } from '../../ai/schemas';
 import { dailyStatusRepo, mealRepo, workoutRepo } from '../../db/database';
 import { CARB_DAY_OPTIONS } from '../../domain/carbCycle';
-import {
-  DEFAULT_TARGET_SODIUM_MG,
-  sodiumToSaltGrams,
-  summarizeDailyEnergy
-} from '../../domain/energy';
+import { sodiumToSaltGrams, summarizeDailyEnergy } from '../../domain/energy';
 import {
   IFBB_PREP_RECIPES,
   RECIPE_SCENARIO_OPTIONS,
@@ -199,8 +195,7 @@ export function RecommendedMealsPanel({
     0,
     Math.round((summary.effectiveTargets.targetFatG - summary.fatG) * 10) / 10
   );
-  const targetSodiumMg = profile.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG;
-  const remainingSodiumMg = Math.max(0, targetSodiumMg - summary.sodiumMg);
+  const remainingSodiumMg = Math.max(0, summary.effectiveTargetSodiumMg - summary.sodiumMg);
 
   const plans = useMemo(
     () =>
@@ -315,6 +310,7 @@ export function RecommendedMealsPanel({
         carbsG: plan.carbsG,
         fatG: plan.fatG,
         sodiumMg: plan.sodiumMg,
+        potassiumMg: plan.potassiumMg,
         items: plan.items.map((item) => ({ ...item })),
         source: 'recipe'
       });
@@ -360,6 +356,7 @@ export function RecommendedMealsPanel({
         timingTag === 'regular' ? aiRecipe.timingTag : timingTag;
       const calories = Math.round(aiRecipe.calories);
       const sodiumMg = Math.round(aiRecipe.sodiumMg ?? 0);
+      const potassiumMg = Math.round(aiRecipe.potassiumMg ?? 0);
 
       await mealRepo.add({
         date: selectedDate,
@@ -372,6 +369,7 @@ export function RecommendedMealsPanel({
         carbsG: aiRecipe.carbsG,
         fatG: aiRecipe.fatG,
         sodiumMg,
+        potassiumMg,
         items: aiRecipe.items.map((item) => ({ ...item })),
         source: 'recipe'
       });
@@ -643,10 +641,15 @@ export function RecommendedMealsPanel({
                           蛋 {aiRecipe.proteinG}g · 碳 {aiRecipe.carbsG}g · 脂 {aiRecipe.fatG}g
                         </span>
                       </div>
-                      <span className="font-semibold text-indigo-700">
-                        钠 {Math.round(aiRecipe.sodiumMg ?? 0)}mg (≈{' '}
-                        {sodiumToSaltGrams(Math.round(aiRecipe.sodiumMg ?? 0))}g 盐)
-                      </span>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="font-semibold text-indigo-700">
+                          钠 {Math.round(aiRecipe.sodiumMg ?? 0)}mg (≈{' '}
+                          {sodiumToSaltGrams(Math.round(aiRecipe.sodiumMg ?? 0))}g 盐)
+                        </span>
+                        <span className="font-semibold text-teal-700">
+                          钾 {Math.round(aiRecipe.potassiumMg ?? 0)}mg
+                        </span>
+                      </div>
                     </div>
 
                     {/* Ingredient pills */}
@@ -871,9 +874,12 @@ export function RecommendedMealsPanel({
                       蛋 {plan.proteinG}g · 碳 {plan.carbsG}g · 脂 {plan.fatG}g
                     </span>
                   </div>
-                  <span className="font-semibold text-indigo-700">
-                    钠 {plan.sodiumMg}mg (≈ {sodiumToSaltGrams(plan.sodiumMg)}g 盐)
-                  </span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="font-semibold text-indigo-700">
+                      钠 {plan.sodiumMg}mg (≈ {sodiumToSaltGrams(plan.sodiumMg)}g 盐)
+                    </span>
+                    <span className="font-semibold text-teal-700">钾 {plan.potassiumMg}mg</span>
+                  </div>
                 </div>
 
                 {/* Exact Raw-Weight & 1g-Seasoning Ingredient Pills */}

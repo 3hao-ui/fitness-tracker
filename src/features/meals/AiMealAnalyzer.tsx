@@ -72,6 +72,7 @@ export function AiMealAnalyzer({
   const [editCarbsG, setEditCarbsG] = useState(0);
   const [editFatG, setEditFatG] = useState(0);
   const [editSodiumMg, setEditSodiumMg] = useState(0);
+  const [editPotassiumMg, setEditPotassiumMg] = useState(0);
   const [saveToFavorites, setSaveToFavorites] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -82,6 +83,7 @@ export function AiMealAnalyzer({
     setEditCarbsG(roundOneDecimal(result.carbsG * nextMultiplier));
     setEditFatG(roundOneDecimal(result.fatG * nextMultiplier));
     setEditSodiumMg(Math.round((result.sodiumMg ?? 0) * nextMultiplier));
+    setEditPotassiumMg(Math.round((result.potassiumMg ?? 0) * nextMultiplier));
   };
 
   const handleNativePhotoCapture = async () => {
@@ -180,6 +182,7 @@ export function AiMealAnalyzer({
     const finalCarbsG = Math.max(0, roundOneDecimal(editCarbsG));
     const finalFatG = Math.max(0, roundOneDecimal(editFatG));
     const finalSodiumMg = Math.max(0, Math.round(editSodiumMg));
+    const finalPotassiumMg = Math.max(0, Math.round(editPotassiumMg));
 
     const scaledItems = baseResult.items.map((item) => ({
       ...item,
@@ -187,7 +190,8 @@ export function AiMealAnalyzer({
       proteinG: roundOneDecimal(item.proteinG * multiplier),
       carbsG: roundOneDecimal(item.carbsG * multiplier),
       fatG: roundOneDecimal(item.fatG * multiplier),
-      sodiumMg: Math.round((item.sodiumMg ?? 0) * multiplier)
+      sodiumMg: Math.round((item.sodiumMg ?? 0) * multiplier),
+      potassiumMg: Math.round((item.potassiumMg ?? 0) * multiplier)
     }));
 
     try {
@@ -203,6 +207,7 @@ export function AiMealAnalyzer({
         carbsG: finalCarbsG,
         fatG: finalFatG,
         sodiumMg: finalSodiumMg,
+        potassiumMg: finalPotassiumMg,
         items: scaledItems,
         source: 'ai',
         localPhotoDataUrl: photo?.thumbDataUrl
@@ -217,6 +222,7 @@ export function AiMealAnalyzer({
           carbsG: finalCarbsG,
           fatG: finalFatG,
           sodiumMg: finalSodiumMg,
+          potassiumMg: finalPotassiumMg,
           timingTag,
           items: scaledItems.length > 0 ? scaledItems : undefined
         });
@@ -551,7 +557,7 @@ export function AiMealAnalyzer({
           </div>
 
           {/* Editable Nutrition Numbers */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
               <label className="block text-[11px] font-medium text-slate-500">总热量 (kcal)</label>
               <input
@@ -596,7 +602,7 @@ export function AiMealAnalyzer({
                 className="mt-1 w-full bg-transparent text-base font-bold text-rose-900 tabular-nums focus:outline-none"
               />
             </div>
-            <div className="col-span-2 sm:col-span-1 rounded-xl border border-indigo-200/70 bg-indigo-50/40 p-2.5">
+            <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/40 p-2.5">
               <div className="flex items-center justify-between gap-1">
                 <label className="block text-[11px] font-medium text-indigo-700">钠 (mg)</label>
                 <span className="text-[10px] text-indigo-600 tabular-nums">
@@ -612,6 +618,17 @@ export function AiMealAnalyzer({
                 className="mt-1 w-full bg-transparent text-base font-bold text-indigo-900 tabular-nums focus:outline-none"
               />
             </div>
+            <div className="rounded-xl border border-teal-200/70 bg-teal-50/40 p-2.5">
+              <label className="block text-[11px] font-medium text-teal-700">钾 (mg)</label>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                value={editPotassiumMg}
+                onChange={(e) => setEditPotassiumMg(Math.max(0, Number(e.target.value) || 0))}
+                className="mt-1 w-full bg-transparent text-base font-bold text-teal-900 tabular-nums focus:outline-none"
+              />
+            </div>
           </div>
 
           {/* Itemized Breakdown */}
@@ -623,6 +640,7 @@ export function AiMealAnalyzer({
               <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200/70 bg-slate-50/60 px-3">
                 {baseResult.items.map((item, idx) => {
                   const scaledItemSodium = Math.round((item.sodiumMg ?? 0) * multiplier);
+                  const scaledItemPotassium = Math.round((item.potassiumMg ?? 0) * multiplier);
                   return (
                     <li
                       key={`${item.name}-${idx}`}
@@ -644,6 +662,11 @@ export function AiMealAnalyzer({
                         {scaledItemSodium > 0 && (
                           <span className="ml-2 text-[11px] font-medium text-indigo-600">
                             钠 {scaledItemSodium}mg
+                          </span>
+                        )}
+                        {scaledItemPotassium > 0 && (
+                          <span className="ml-2 text-[11px] font-medium text-teal-700">
+                            钾 {scaledItemPotassium}mg
                           </span>
                         )}
                       </div>

@@ -23,8 +23,8 @@ import {
   weightRepo,
   workoutRepo
 } from '../../db/database';
-import { CARB_DAY_OPTIONS, DEFAULT_TARGET_WATER_ML } from '../../domain/carbCycle';
-import { DEFAULT_TARGET_SODIUM_MG, summarizeDailyEnergy } from '../../domain/energy';
+import { CARB_DAY_OPTIONS } from '../../domain/carbCycle';
+import { summarizeDailyEnergy } from '../../domain/energy';
 import type {
   CarbDayType,
   MealSource,
@@ -190,7 +190,6 @@ export function DashboardPage({
     ? (dailyStatus?.carbDayType ?? 'standard')
     : 'standard';
   const waterMl = dailyStatus?.waterMl ?? 0;
-  const targetWaterMl = profile.targetWaterMl ?? DEFAULT_TARGET_WATER_ML;
 
   const summary = useMemo(
     () => summarizeDailyEnergy(profile, meals, workouts, effectiveCarbDayType),
@@ -210,6 +209,7 @@ export function DashboardPage({
       targetCarbsG: profile.targetCarbsG,
       targetFatG: profile.targetFatG,
       targetSodiumMg: profile.targetSodiumMg,
+      targetPotassiumMg: profile.targetPotassiumMg,
       targetWaterMl: profile.targetWaterMl,
       includeWorkoutInBudget: profile.includeWorkoutInBudget,
       enableCarbCycle: enabled
@@ -266,6 +266,7 @@ export function DashboardPage({
           targetCarbsG: profile.targetCarbsG,
           targetFatG: profile.targetFatG,
           targetSodiumMg: profile.targetSodiumMg,
+          targetPotassiumMg: profile.targetPotassiumMg,
           targetWaterMl: profile.targetWaterMl,
           includeWorkoutInBudget: profile.includeWorkoutInBudget,
           enableCarbCycle: profile.enableCarbCycle
@@ -278,11 +279,22 @@ export function DashboardPage({
   };
 
   const isOverBudget = summary.remainingCalories < 0;
-  const targetSodiumMg = profile.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG;
+  const targetSodiumMg = summary.effectiveTargetSodiumMg;
   const safeTargetSodiumMg = Math.max(1, targetSodiumMg);
   const sodiumRatio = Math.min(100, Math.round((summary.sodiumMg / safeTargetSodiumMg) * 100));
   const isSodiumOver = summary.sodiumMg > targetSodiumMg;
+  const hasDynamicSodium =
+    summary.workoutSodiumBonusMg > 0 || summary.carbCycleSodiumDeltaMg !== 0;
 
+  const targetPotassiumMg = summary.targetPotassiumMg;
+  const safeTargetPotassiumMg = Math.max(1, targetPotassiumMg);
+  const potassiumPercent = Math.round((summary.potassiumMg / safeTargetPotassiumMg) * 100);
+  const potassiumRatio = Math.min(100, potassiumPercent);
+  const isPotassiumMet = summary.potassiumMg >= targetPotassiumMg;
+  const remainingPotassiumMg = Math.max(0, targetPotassiumMg - summary.potassiumMg);
+
+  const targetWaterMl = summary.effectiveTargetWaterMl;
+  const waterDynamicDeltaMl = summary.effectiveTargetWaterMl - summary.baseTargetWaterMl;
   const safeTargetWaterMl = Math.max(1, targetWaterMl);
   const waterPercent = Math.round((waterMl / safeTargetWaterMl) * 100);
   const waterBarWidth = Math.min(100, waterPercent);
@@ -530,7 +542,7 @@ export function DashboardPage({
                   isSodiumOver ? 'bg-rose-500' : 'bg-indigo-500'
                 }`}
               />
-              <span>钠摄入 · 控盐控水</span>
+              <span>钠摄入 · 血容量与控水</span>
             </div>
             <span
               className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
@@ -563,6 +575,85 @@ export function DashboardPage({
                 : `${Math.round((summary.sodiumMg / safeTargetSodiumMg) * 100)}%`}
             </span>
           </div>
+
+          {hasDynamicSodium && (
+            <p className="text-[11px] font-medium text-indigo-700/90 tabular-nums">
+              动态目标：基础 {summary.baseTargetSodiumMg}
+              {summary.workoutSodiumBonusMg > 0
+                ? ` + 运动排汗 ${summary.workoutSodiumBonusMg}`
+                : ''}
+              {summary.carbCycleSodiumDeltaMg !== 0
+                ? ` ${summary.carbCycleSodiumDeltaMg > 0 ? '+' : '-'} 碳循环 ${Math.abs(summary.carbCycleSodiumDeltaMg)}`
+                : ''}{' '}
+              mg
+            </p>
+          )}
+
+          {summary.carbElectrolyteTip && (
+            <div
+              className={`rounded-xl border px-2.5 py-1.5 text-[11px] font-medium leading-relaxed ${
+                effectiveCarbDayType === 'high'
+                  ? 'border-amber-200/80 bg-amber-50/80 text-amber-800'
+                  : 'border-sky-200/80 bg-sky-50/80 text-sky-800'
+              }`}
+            >
+              {summary.carbElectrolyteTip}
+            </div>
+          )}
+        </div>
+
+        {/* Dedicated Potassium Tracking Row + Live Na/K Balance Banner */}
+        <div className="mt-3.5 border-t border-slate-100 pt-3.5 space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-1.5 font-medium text-slate-700">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  isPotassiumMet ? 'bg-emerald-500' : 'bg-teal-500'
+                }`}
+              />
+              <span>钾摄入 · 细胞内锁水消肿</span>
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                isPotassiumMet
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
+                  : 'bg-teal-50 text-teal-700 border border-teal-200/70'
+              }`}
+            >
+              {isPotassiumMet ? '已达标' : `还差 ${remainingPotassiumMg} mg`}
+            </span>
+          </div>
+
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                isPotassiumMet ? 'bg-emerald-500' : 'bg-teal-500'
+              }`}
+              style={{ width: `${potassiumRatio}%` }}
+            />
+          </div>
+
+          <div className="flex items-center justify-between text-xs tabular-nums">
+            <span className="font-semibold text-slate-800">
+              已摄入 {summary.potassiumMg}{' '}
+              <span className="font-normal text-slate-400">/ {targetPotassiumMg} mg</span>
+            </span>
+            <span className={isPotassiumMet ? 'font-medium text-emerald-600' : 'text-slate-400'}>
+              {potassiumPercent}%
+            </span>
+          </div>
+
+          <div
+            className={`mt-2 rounded-xl border px-3 py-2 text-[11px] sm:text-xs font-medium leading-relaxed ${
+              summary.naKBalanceStatus.state === 'optimal'
+                ? 'border-emerald-200/80 bg-emerald-50/80 text-emerald-800'
+                : summary.naKBalanceStatus.state === 'high_na_low_k'
+                  ? 'border-amber-300/80 bg-amber-50/90 text-amber-900'
+                  : 'border-slate-200/70 bg-slate-50/80 text-slate-600'
+            }`}
+          >
+            {summary.naKBalanceStatus.message}
+          </div>
         </div>
       </section>
 
@@ -576,12 +667,31 @@ export function DashboardPage({
                 <Droplets className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-slate-900">每日饮水打卡</h2>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h2 className="text-sm font-semibold text-slate-900">每日饮水打卡</h2>
+                  {waterDynamicDeltaMl > 0 && (
+                    <span className="rounded-full bg-cyan-50 border border-cyan-200/80 px-2 py-0.5 text-[10px] font-semibold text-cyan-700 tabular-nums">
+                      动态上调 +{waterDynamicDeltaMl}ml
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-slate-600 tabular-nums truncate">
                   今日饮水{' '}
                   <span className="font-bold text-slate-900">{waterMl}</span> / {targetWaterMl} ml
                   <span className="ml-1 text-slate-400">({(waterMl / 1000).toFixed(2)} L)</span>
                 </p>
+                {waterDynamicDeltaMl > 0 && (
+                  <p className="text-[11px] text-sky-700/90 tabular-nums truncate mt-0.5">
+                    基础 {summary.baseTargetWaterMl}
+                    {summary.workoutWaterBonusMl > 0
+                      ? ` + 运动排汗 ${summary.workoutWaterBonusMl}`
+                      : ''}
+                    {summary.carbCycleWaterDeltaMl > 0
+                      ? ` + 储糖补偿 ${summary.carbCycleWaterDeltaMl}`
+                      : ''}{' '}
+                    ml
+                  </p>
+                )}
               </div>
             </div>
             <span
@@ -815,6 +925,11 @@ export function DashboardPage({
                         {(meal.sodiumMg ?? 0) > 0 && (
                           <span className="font-medium text-indigo-600">
                             钠 {meal.sodiumMg}mg
+                          </span>
+                        )}
+                        {(meal.potassiumMg ?? 0) > 0 && (
+                          <span className="font-medium text-teal-700">
+                            钾 {meal.potassiumMg}mg
                           </span>
                         )}
                       </div>

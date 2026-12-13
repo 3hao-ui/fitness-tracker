@@ -14,7 +14,11 @@ import {
 } from 'lucide-react';
 import type { AppTab } from '../../App';
 import { workoutRepo } from '../../db/database';
-import { calculateMetCalories } from '../../domain/energy';
+import {
+  calculateMetCalories,
+  estimateWorkoutSweatLoss,
+  sodiumToSaltGrams
+} from '../../domain/energy';
 import {
   PRESET_CARDIO_WORKOUTS,
   type PresetCardioWorkout
@@ -89,6 +93,16 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
   const finalCardioCalories = isManualCalories
     ? Math.max(0, Math.round(Number(manualCalories) || 0))
     : estimatedCardioCalories;
+
+  const cardioSweatEstimate = useMemo(
+    () =>
+      estimateWorkoutSweatLoss({
+        category: 'cardio',
+        durationMinutes: Math.max(0, Math.round(cardioDuration) || 0),
+        metValue: isManualCalories ? 0 : cardioMet
+      }),
+    [cardioDuration, cardioMet, isManualCalories]
+  );
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -350,6 +364,14 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
                 <span>180分钟</span>
               </div>
             </div>
+
+            {(cardioSweatEstimate.sweatSodiumMg > 0 || cardioSweatEstimate.sweatWaterMl > 0) && (
+              <div className="rounded-xl border border-sky-200/80 bg-gradient-to-r from-sky-50/90 to-cyan-50/80 px-3.5 py-2.5 text-xs font-medium text-sky-900 leading-relaxed tabular-nums">
+                💦 本次训练预计排汗需额外回补约 +{cardioSweatEstimate.sweatSodiumMg}mg 钠（≈
+                {sodiumToSaltGrams(cardioSweatEstimate.sweatSodiumMg)}g盐）与 +
+                {cardioSweatEstimate.sweatWaterMl}ml 水，保存后将自动叠加到今日看板动态目标
+              </div>
+            )}
 
             {cardioError && (
               <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
