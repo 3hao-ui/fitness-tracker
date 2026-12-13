@@ -609,7 +609,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     carbsPer100g: 3.9,
     fatPer100g: 0.1,
     sodiumPer100g: 2,
-    potassiumPer100g: 202
+    potassiumPer100g: 285
   },
   {
     id: 'raw-spinach',
@@ -2766,7 +2766,7 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     carbsPer100g: 3.9,
     fatPer100g: 0.1,
     sodiumPer100g: 3,
-    potassiumPer100g: 202
+    potassiumPer100g: 270
   },
   {
     id: 'veg-purple-cabbage',
@@ -3366,10 +3366,18 @@ function roundToOneDecimal(value: number): number {
 }
 
 export function isHighPotassiumFood(item: PresetFoodItem): boolean {
+  if (item.weightBasis === 'condiment' || item.sodiumPer100g > 220) {
+    return false;
+  }
+  if (item.potassiumPer100g >= 300) {
+    return true;
+  }
+  const kcal = Math.max(1, item.caloriesPer100g);
+  const potassiumPer100Kcal = (item.potassiumPer100g / kcal) * 100;
   return (
-    item.weightBasis !== 'condiment' &&
-    item.potassiumPer100g >= 300 &&
-    item.sodiumPer100g <= 220
+    item.potassiumPer100g >= 140 &&
+    potassiumPer100Kcal >= 800 &&
+    item.potassiumPer100g >= item.sodiumPer100g * 3
   );
 }
 

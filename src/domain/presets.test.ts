@@ -241,7 +241,11 @@ describe('presetFoods domain library', () => {
       'raw-spinach',
       'fruit-avocado',
       'fruit-banana',
-      'raw-chicken-breast'
+      'raw-chicken-breast',
+      'raw-asparagus',
+      'veg-asparagus',
+      'raw-tomato',
+      'raw-cucumber'
     ]) {
       const food = byId.get(heroId);
       expect(food, `Missing ${heroId}`).toBeDefined();
@@ -251,7 +255,9 @@ describe('presetFoods domain library', () => {
     for (const excludedId of [
       'cond-table-salt',
       'cond-low-sodium-salt',
-      'dish-braised-pork-belly'
+      'dish-braised-pork-belly',
+      'drink-iced-americano',
+      'drink-zero-cola'
     ]) {
       const food = byId.get(excludedId);
       expect(food, `Missing ${excludedId}`).toBeDefined();
