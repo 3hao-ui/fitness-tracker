@@ -138,3 +138,26 @@ create policy "daily_status_owner_all"
   to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- 7. workout_templates
+create table if not exists public.workout_templates (
+  id text not null,
+  user_id uuid references auth.users(id) on delete cascade not null,
+  updated_at bigint not null,
+  deleted_at bigint,
+  payload jsonb not null,
+  primary key (user_id, id)
+);
+
+create index if not exists idx_workout_templates_user_updated
+  on public.workout_templates (user_id, updated_at);
+
+alter table public.workout_templates enable row level security;
+
+drop policy if exists "workout_templates_owner_all" on public.workout_templates;
+create policy "workout_templates_owner_all"
+  on public.workout_templates
+  for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);

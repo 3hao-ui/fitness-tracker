@@ -232,6 +232,11 @@ export async function syncAllTables(): Promise<SyncResult> {
       remoteName: 'daily_status',
       localTable: db.dailyStatus as unknown as Table<SyncMeta, string>,
       ignoreMissingTable: true
+    },
+    {
+      remoteName: 'workout_templates',
+      localTable: db.workoutTemplates as unknown as Table<SyncMeta, string>,
+      ignoreMissingTable: true
     }
   ];
 

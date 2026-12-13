@@ -8,7 +8,8 @@ import {
   mealRepo,
   profileRepo,
   weightRepo,
-  workoutRepo
+  workoutRepo,
+  workoutTemplateRepo
 } from './database';
 import { exportBackupJson, importBackupJson } from './backup';
 import { calculateRecommendedGoals } from '../domain/metabolism';
@@ -333,5 +334,67 @@ describe('Local-First Dexie Database & JSON Backup', () => {
     await importBackupJson(legacyV1Json);
     expect((await weightRepo.listRecent(5))[0]?.weightKg).toBe(74.2);
     expect(await db.dailyStatus.count()).toBe(0);
+    expect(await db.workoutTemplates.count()).toBe(0);
+  });
+
+  it('stores, soft-deletes, lists all active workouts, and backs up custom workout templates', async () => {
+    const tpl = await workoutTemplateRepo.add({
+      name: '我的高频推胸模板',
+      splitTag: '我的自定义',
+      defaultDurationMinutes: 50,
+      exercises: [
+        {
+          name: '平板杠铃卧推',
+          muscleGroup: '胸部',
+          defaultSets: 4,
+          defaultWeightKg: 65,
+          defaultReps: 8
+        }
+      ]
+    });
+
+    const active = await workoutTemplateRepo.listActive();
+    expect(active).toHaveLength(1);
+    expect(active[0].id).toBe(tpl.id);
+
+    const backupJson = await exportBackupJson();
+    await db.delete();
+    await db.open();
+    expect(await workoutTemplateRepo.listActive()).toHaveLength(0);
+
+    await importBackupJson(backupJson);
+    const restored = await workoutTemplateRepo.listActive();
+    expect(restored).toHaveLength(1);
+    expect(restored[0].name).toBe('我的高频推胸模板');
+
+    await workoutTemplateRepo.softDelete(tpl.id);
+    expect(await workoutTemplateRepo.listActive()).toHaveLength(0);
+
+    // listAllActive returns chronological active workouts only
+    await workoutRepo.add({
+      date: '2026-12-12',
+      category: 'strength',
+      title: '较晚',
+      durationMinutes: 45,
+      metValue: 4.8,
+      caloriesBurned: 260,
+      isManualCalories: false,
+      totalVolumeKg: 2000,
+      exercises: []
+    });
+    const early = await workoutRepo.add({
+      date: '2026-12-10',
+      category: 'strength',
+      title: '较早',
+      durationMinutes: 45,
+      metValue: 4.8,
+      caloriesBurned: 260,
+      isManualCalories: false,
+      totalVolumeKg: 1800,
+      exercises: []
+    });
+    const allActive = await workoutRepo.listAllActive();
+    expect(allActive.map((w) => w.id)[0]).toBe(early.id);
+    expect(allActive).toHaveLength(2);
   });
 });

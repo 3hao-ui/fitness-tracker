@@ -61,6 +61,19 @@ describe('energy domain formulas', () => {
     ]);
     // 600 + 520 + 0 + 0 = 1120 kg
     expect(volume).toBe(1120);
+
+    // Warmup sets must be excluded from effective working volume
+    const volumeWithWarmup = calculateStrengthVolumeKg([
+      {
+        name: '平板杠铃卧推',
+        sets: [
+          { weightKg: 40, reps: 12, setType: 'warmup' },
+          { weightKg: 60, reps: 10, setType: 'working' },
+          { weightKg: 60, reps: 10 }
+        ]
+      }
+    ]);
+    expect(volumeWithWarmup).toBe(1200);
   });
 
   it('infers MET tiers for lower-body compound, upper-body compound, and isolation sessions', () => {

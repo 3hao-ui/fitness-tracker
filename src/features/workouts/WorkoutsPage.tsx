@@ -5,6 +5,7 @@ import {
   Calendar,
   Check,
   Clock,
+  Copy,
   Dumbbell,
   Flame,
   Search,
@@ -20,12 +21,18 @@ import {
   sodiumToSaltGrams
 } from '../../domain/energy';
 import {
+  CARDIO_FILTER_OPTIONS,
   PRESET_CARDIO_WORKOUTS,
+  matchesCardioCategory,
+  type CardioFilterCategory,
+  type MuscleGroup,
   type PresetCardioWorkout
 } from '../../domain/presetWorkouts';
-import type { StrengthExerciseLog, UserProfile } from '../../types/models';
+import type { StrengthExerciseLog, UserProfile, WorkoutLog } from '../../types/models';
 import { formatDisplayDate } from '../../utils/date';
 import { StrengthEditor } from './StrengthEditor';
+import { WeeklyMuscleVolumeCard } from './WeeklyMuscleVolumeCard';
+import { Zone2HeartRateCard } from './Zone2HeartRateCard';
 
 export interface WorkoutsPageProps {
   selectedDate: string;
@@ -36,24 +43,37 @@ export interface WorkoutsPageProps {
 type WorkoutTabMode = 'cardio' | 'strength';
 
 function formatExerciseSummary(exercise: StrengthExerciseLog): string {
-  const count = exercise.sets.length;
-  if (count === 0) return exercise.name;
-  const maxWeight = Math.max(...exercise.sets.map((s) => s.weightKg));
+  if (exercise.sets.length === 0) return exercise.name;
+  const workingSets = exercise.sets.filter((s) => s.setType !== 'warmup');
+  const warmupCount = exercise.sets.length - workingSets.length;
+  const targetSets = workingSets.length > 0 ? workingSets : exercise.sets;
+  const count = targetSets.length;
+  const maxWeight = Math.max(...targetSets.map((s) => s.weightKg));
   const avgReps = Math.round(
-    exercise.sets.reduce((sum, s) => sum + s.reps, 0) / count
+    targetSets.reduce((sum, s) => sum + s.reps, 0) / count
   );
+  const warmupSuffix = warmupCount > 0 && workingSets.length > 0 ? ` (+${warmupCount}热身)` : '';
   if (maxWeight > 0) {
-    return `${exercise.name} ${maxWeight}kg×${avgReps}×${count}组`;
+    return `${exercise.name} ${maxWeight}kg×${avgReps}×${count}组${warmupSuffix}`;
   }
-  return `${exercise.name} 自重×${avgReps}×${count}组`;
+  return `${exercise.name} 自重×${avgReps}×${count}组${warmupSuffix}`;
 }
 
 export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPageProps) {
   const [mode, setMode] = useState<WorkoutTabMode>('cardio');
   const [toast, setToast] = useState<string | null>(null);
+  const [externalMuscleFilter, setExternalMuscleFilter] = useState<{
+    group: MuscleGroup;
+    nonce: number;
+  } | null>(null);
+  const [draftToLoad, setDraftToLoad] = useState<{
+    workout: WorkoutLog;
+    nonce: number;
+  } | null>(null);
 
   // Cardio panel state
   const [cardioSearch, setCardioSearch] = useState('');
+  const [cardioCategory, setCardioCategory] = useState<CardioFilterCategory>('all');
   const [selectedPresetId, setSelectedPresetId] = useState<string>(
     PRESET_CARDIO_WORKOUTS[0].id
   );
@@ -77,13 +97,15 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
 
   const filteredCardioPresets = useMemo(() => {
     const normalized = cardioSearch.trim().toLowerCase();
-    if (!normalized) return PRESET_CARDIO_WORKOUTS;
-    return PRESET_CARDIO_WORKOUTS.filter(
-      (item) =>
+    return PRESET_CARDIO_WORKOUTS.filter((item) => {
+      if (!matchesCardioCategory(item, cardioCategory)) return false;
+      if (!normalized) return true;
+      return (
         item.name.toLowerCase().includes(normalized) ||
         item.tag.toLowerCase().includes(normalized)
-    );
-  }, [cardioSearch]);
+      );
+    });
+  }, [cardioSearch, cardioCategory]);
 
   const estimatedCardioCalories = useMemo(
     () => calculateMetCalories(cardioMet, profile.weightKg, cardioDuration),
@@ -106,7 +128,7 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
 
   useEffect(() => {
     if (!toast) return undefined;
-    const timer = window.setTimeout(() => setToast(null), 3000);
+    const timer = window.setTimeout(() => setToast(null), 3200);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -133,6 +155,13 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
         setManualCalories(String(estimatedCardioCalories));
       }
     }
+  };
+
+  const handleReuseStrengthWorkout = (workout: WorkoutLog) => {
+    setMode('strength');
+    setDraftToLoad({ workout, nonce: Date.now() });
+    showToast(`已将「${workout.title}」载入力量训练编辑器`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSubmitCardio = async (event: FormEvent<HTMLFormElement>) => {
@@ -177,7 +206,7 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 max-w-[92vw] inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-lg shadow-emerald-600/30"
+          className="fixed top-4 md:top-6 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-lg shadow-emerald-600/30"
         >
           <Check className="h-4 w-4 shrink-0" />
           <span className="truncate">{toast}</span>
@@ -238,9 +267,21 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
         </div>
       </section>
 
+      {/* Upgrade 4: Weekly Muscle Group Effective Sets Tracker */}
+      <WeeklyMuscleVolumeCard
+        selectedDate={selectedDate}
+        onSelectMuscleGroup={(group) => {
+          setMode('strength');
+          setExternalMuscleFilter({ group, nonce: Date.now() });
+        }}
+      />
+
       {/* Cardio / Daily Activity Panel */}
       {mode === 'cardio' && (
         <div className="space-y-4">
+          {/* Upgrade 5: Age-Based Zone 2 Heart Rate Guide */}
+          <Zone2HeartRateCard age={profile.age} />
+
           {/* Watch Quick Toggle + Selected Workout Form */}
           <form
             onSubmit={handleSubmitCardio}
@@ -274,7 +315,7 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
                   type="text"
                   value={cardioTitle}
                   onChange={(e) => setCardioTitle(e.target.value)}
-                  placeholder="例如：户外慢跑 / Apple Watch 动态消耗"
+                  placeholder="例如：跑步机爬坡快走 / Apple Watch 动态消耗"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                 />
               </div>
@@ -397,12 +438,33 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
               <div className="flex items-center gap-2">
                 <Activity className="h-4 w-4 text-emerald-600" />
                 <h2 className="text-sm font-semibold text-slate-900">
-                  常见有氧与球类运动库
+                  备赛有氧与日常运动库
                 </h2>
               </div>
               <span className="text-xs text-slate-400 tabular-nums">
                 共 {filteredCardioPresets.length} 项
               </span>
+            </div>
+
+            {/* Cardio Category Filter Pills */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
+              {CARDIO_FILTER_OPTIONS.map((opt) => {
+                const active = cardioCategory === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setCardioCategory(opt.id)}
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer ${
+                      active
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="relative">
@@ -411,7 +473,7 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
                 type="text"
                 value={cardioSearch}
                 onChange={(e) => setCardioSearch(e.target.value)}
-                placeholder="搜索运动项目或标签，如 慢跑 / 羽毛球 / 游泳 / 跳绳"
+                placeholder="搜索运动项目或标签，如 爬坡 / 空腹 / Zone 2 / 羽毛球 / 游泳"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-9 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
               />
               {cardioSearch && (
@@ -428,12 +490,13 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
 
             {filteredCardioPresets.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 py-6 text-center text-xs text-slate-500">
-                未找到匹配的运动项目，可以直接在上方修改名称或开启手表直录模式。
+                未找到匹配的运动项目，可以切换上方分类或直接修改名称/开启手表直录模式。
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {filteredCardioPresets.map((preset) => {
                   const selected = !isManualCalories && selectedPresetId === preset.id;
+                  const isPrepTag = preset.tag === '备赛刷脂' || preset.tag === 'Zone 2';
                   return (
                     <button
                       key={preset.id}
@@ -445,7 +508,7 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
                           : 'border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50/70'
                       }`}
                     >
-                      <div className="text-xs sm:text-sm font-semibold text-slate-900 truncate">
+                      <div className="text-xs sm:text-sm font-semibold text-slate-900 line-clamp-2 leading-snug">
                         {preset.name}
                       </div>
                       <div className="mt-1.5 flex items-center justify-between gap-1 text-[11px]">
@@ -453,7 +516,9 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
                           className={`rounded-md px-1.5 py-0.5 font-medium ${
                             selected
                               ? 'bg-emerald-100 text-emerald-700'
-                              : 'bg-slate-100 text-slate-500'
+                              : isPrepTag
+                                ? 'bg-teal-50 text-teal-700'
+                                : 'bg-slate-100 text-slate-500'
                           }`}
                         >
                           {preset.tag}
@@ -476,6 +541,8 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
         <StrengthEditor
           selectedDate={selectedDate}
           weightKg={profile.weightKg}
+          externalMuscleFilter={externalMuscleFilter}
+          draftToLoad={draftToLoad}
           onSaved={showToast}
           onOpenSettings={() => onNavigate('coach', 'settings')}
         />
@@ -498,7 +565,7 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
 
         {dailyWorkouts.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center text-xs text-slate-500">
-            这一天还没有运动记录，记录后系统会自动累计总消耗与力量训练容量。
+            这一天还没有运动记录，记录后系统会自动累计总消耗、力量训练容量与本周肌群有效组数。
           </div>
         ) : (
           <ul className="divide-y divide-slate-100">
@@ -550,8 +617,18 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
                       </span>
                       {workout.category === 'strength' && workout.totalVolumeKg > 0 && (
                         <span className="font-semibold text-violet-700">
-                          总容量 {workout.totalVolumeKg} kg
+                          有效容量 {workout.totalVolumeKg} kg
                         </span>
+                      )}
+                      {workout.category === 'strength' && workout.exercises.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handleReuseStrengthWorkout(workout)}
+                          className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                        >
+                          <Copy className="h-3 w-3" />
+                          复用课表
+                        </button>
                       )}
                     </div>
 

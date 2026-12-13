@@ -6,7 +6,8 @@ import type {
   MealLog,
   UserProfile,
   WeightLog,
-  WorkoutLog
+  WorkoutLog,
+  WorkoutTemplate
 } from '../types/models';
 
 const BackupPayloadSchema = z.object({
@@ -17,7 +18,8 @@ const BackupPayloadSchema = z.object({
   favoriteFoods: z.array(z.record(z.unknown())),
   workoutLogs: z.array(z.record(z.unknown())),
   weightLogs: z.array(z.record(z.unknown())),
-  dailyStatus: z.array(z.record(z.unknown())).optional().default([])
+  dailyStatus: z.array(z.record(z.unknown())).optional().default([]),
+  workoutTemplates: z.array(z.record(z.unknown())).optional().default([])
 });
 
 export async function exportBackupJson(): Promise<string> {
@@ -29,7 +31,8 @@ export async function exportBackupJson(): Promise<string> {
     favoriteFoods: await db.favoriteFoods.toArray(),
     workoutLogs: await db.workoutLogs.toArray(),
     weightLogs: await db.weightLogs.toArray(),
-    dailyStatus: await db.dailyStatus.toArray()
+    dailyStatus: await db.dailyStatus.toArray(),
+    workoutTemplates: await db.workoutTemplates.toArray()
   };
   return JSON.stringify(payload, null, 2);
 }
@@ -40,7 +43,15 @@ export async function importBackupJson(jsonText: string): Promise<void> {
 
   await db.transaction(
     'rw',
-    [db.userProfile, db.mealLogs, db.favoriteFoods, db.workoutLogs, db.weightLogs, db.dailyStatus],
+    [
+      db.userProfile,
+      db.mealLogs,
+      db.favoriteFoods,
+      db.workoutLogs,
+      db.weightLogs,
+      db.dailyStatus,
+      db.workoutTemplates
+    ],
     async () => {
       if (parsed.userProfile.length > 0) {
         await db.userProfile.bulkPut(parsed.userProfile as unknown as UserProfile[]);
@@ -59,6 +70,11 @@ export async function importBackupJson(jsonText: string): Promise<void> {
       }
       if (parsed.dailyStatus.length > 0) {
         await db.dailyStatus.bulkPut(parsed.dailyStatus as unknown as DailyStatusLog[]);
+      }
+      if (parsed.workoutTemplates.length > 0) {
+        await db.workoutTemplates.bulkPut(
+          parsed.workoutTemplates as unknown as WorkoutTemplate[]
+        );
       }
     }
   );

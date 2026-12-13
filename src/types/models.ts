@@ -77,15 +77,36 @@ export interface FavoriteFood extends SyncMeta {
 
 export type WorkoutCategory = 'cardio' | 'strength';
 
+export type StrengthSetKind = 'working' | 'warmup';
+
 export interface StrengthSet {
   weightKg: number;
   reps: number;
+  setType?: StrengthSetKind;
+  rir?: number;
+  completed?: boolean;
 }
 
 export interface StrengthExerciseLog {
   name: string;
   muscleGroup?: string;
   sets: StrengthSet[];
+}
+
+export interface WorkoutTemplateExercise {
+  name: string;
+  muscleGroup?: string;
+  defaultSets: number;
+  defaultWeightKg: number;
+  defaultReps: number;
+  restSeconds?: number;
+}
+
+export interface WorkoutTemplate extends SyncMeta {
+  name: string;
+  splitTag: string;
+  defaultDurationMinutes: number;
+  exercises: WorkoutTemplateExercise[];
 }
 
 export interface WorkoutLog extends SyncMeta {

@@ -8,7 +8,8 @@ import type {
   SyncMeta,
   UserProfile,
   WeightLog,
-  WorkoutLog
+  WorkoutLog,
+  WorkoutTemplate
 } from '../types/models';
 
 export class FitnessLocalDatabase extends Dexie {
@@ -18,6 +19,7 @@ export class FitnessLocalDatabase extends Dexie {
   workoutLogs!: Table<WorkoutLog, string>;
   weightLogs!: Table<WeightLog, string>;
   dailyStatus!: Table<DailyStatusLog, string>;
+  workoutTemplates!: Table<WorkoutTemplate, string>;
   chatMessages!: Table<ChatMessage, string>;
 
   constructor() {
@@ -37,6 +39,16 @@ export class FitnessLocalDatabase extends Dexie {
       workoutLogs: 'id, date, updatedAt, syncStatus',
       weightLogs: 'id, date, updatedAt, syncStatus',
       dailyStatus: 'id, date, updatedAt, syncStatus',
+      chatMessages: 'id, createdAt'
+    });
+    this.version(3).stores({
+      userProfile: 'id, updatedAt, syncStatus',
+      mealLogs: 'id, date, updatedAt, syncStatus',
+      favoriteFoods: 'id, updatedAt, syncStatus',
+      workoutLogs: 'id, date, updatedAt, syncStatus',
+      weightLogs: 'id, date, updatedAt, syncStatus',
+      dailyStatus: 'id, date, updatedAt, syncStatus',
+      workoutTemplates: 'id, updatedAt, syncStatus',
       chatMessages: 'id, createdAt'
     });
   }
@@ -139,6 +151,12 @@ export const workoutRepo = {
     const rows = await db.workoutLogs.where('date').between(startDate, endDate, true, true).toArray();
     return rows.filter((r) => r.deletedAt === null);
   },
+  async listAllActive(): Promise<WorkoutLog[]> {
+    const rows = await db.workoutLogs.toArray();
+    return rows
+      .filter((r) => r.deletedAt === null)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.updatedAt - b.updatedAt);
+  },
   async add(data: Omit<WorkoutLog, keyof SyncMeta>): Promise<WorkoutLog> {
     const record: WorkoutLog = { ...data, ...makeMeta() };
     await db.workoutLogs.put(record);
@@ -149,6 +167,29 @@ export const workoutRepo = {
     if (!existing) return;
     const now = Date.now();
     await db.workoutLogs.put({
+      ...existing,
+      updatedAt: now,
+      deletedAt: now,
+      syncStatus: 'pending'
+    });
+  }
+};
+
+export const workoutTemplateRepo = {
+  async listActive(): Promise<WorkoutTemplate[]> {
+    const rows = await db.workoutTemplates.toArray();
+    return rows.filter((r) => r.deletedAt === null).sort((a, b) => b.updatedAt - a.updatedAt);
+  },
+  async add(data: Omit<WorkoutTemplate, keyof SyncMeta>): Promise<WorkoutTemplate> {
+    const record: WorkoutTemplate = { ...data, ...makeMeta() };
+    await db.workoutTemplates.put(record);
+    return record;
+  },
+  async softDelete(id: string): Promise<void> {
+    const existing = await db.workoutTemplates.get(id);
+    if (!existing) return;
+    const now = Date.now();
+    await db.workoutTemplates.put({
       ...existing,
       updatedAt: now,
       deletedAt: now,

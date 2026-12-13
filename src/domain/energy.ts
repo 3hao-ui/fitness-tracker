@@ -67,10 +67,10 @@ export function calculateMetCalories(
 export function calculateStrengthVolumeKg(exercises: StrengthExerciseLog[]): number {
   return Math.round(
     exercises.reduce((sum, ex) => {
-      const exVol = ex.sets.reduce(
-        (s, set) => s + Math.max(0, set.weightKg) * Math.max(0, set.reps),
-        0
-      );
+      const exVol = ex.sets.reduce((s, set) => {
+        if (set.setType === 'warmup') return s;
+        return s + Math.max(0, set.weightKg) * Math.max(0, set.reps);
+      }, 0);
       return sum + exVol;
     }, 0)
   );

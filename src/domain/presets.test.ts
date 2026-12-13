@@ -12,6 +12,8 @@ import {
   MUSCLE_GROUPS,
   PRESET_CARDIO_WORKOUTS,
   PRESET_STRENGTH_EXERCISES,
+  PRESET_WORKOUT_TEMPLATES,
+  matchesCardioCategory,
   type MuscleGroup
 } from './presetWorkouts';
 
@@ -302,6 +304,28 @@ describe('presetWorkouts domain library', () => {
       expect(MUSCLE_GROUPS).toContain(exercise.muscleGroup);
       expect(exercise.defaultWeightKg).toBeGreaterThanOrEqual(0);
       expect(exercise.defaultReps).toBeGreaterThan(0);
+    }
+  });
+
+  it('includes bodybuilding Zone 2 incline cardio presets and 8 valid split templates', () => {
+    const prepZone2 = PRESET_CARDIO_WORKOUTS.filter((c) =>
+      matchesCardioCategory(c, 'prep_zone2')
+    );
+    expect(prepZone2.length).toBeGreaterThanOrEqual(5);
+    expect(prepZone2.some((c) => c.id === 'cardio-incline-walk-12-3')).toBe(true);
+    expect(prepZone2.some((c) => c.id === 'cardio-fasted-morning-walk')).toBe(true);
+
+    expect(PRESET_WORKOUT_TEMPLATES.length).toBe(8);
+    const ids = PRESET_WORKOUT_TEMPLATES.map((t) => t.id);
+    expect(new Set(ids).size).toBe(8);
+    for (const tpl of PRESET_WORKOUT_TEMPLATES) {
+      expect(tpl.name.trim().length).toBeGreaterThan(0);
+      expect(tpl.defaultDurationMinutes).toBeGreaterThan(0);
+      expect(tpl.exercises.length).toBeGreaterThanOrEqual(4);
+      for (const ex of tpl.exercises) {
+        expect(ex.defaultSets).toBeGreaterThanOrEqual(1);
+        expect(ex.defaultReps).toBeGreaterThanOrEqual(1);
+      }
     }
   });
 });

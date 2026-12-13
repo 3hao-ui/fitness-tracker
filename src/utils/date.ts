@@ -44,6 +44,23 @@ export function formatShortDate(dateStr: string): string {
   return `${date.getMonth() + 1}/${date.getDate()}`;
 }
 
+export function getWeekDateRange(dateStr: string): {
+  weekStart: string;
+  weekEnd: string;
+  label: string;
+} {
+  const target = parseLocalDateStr(dateStr);
+  const day = target.getDay();
+  const offsetToMonday = day === 0 ? -6 : 1 - day;
+  const weekStart = shiftDateStr(dateStr, offsetToMonday);
+  const weekEnd = shiftDateStr(weekStart, 6);
+  return {
+    weekStart,
+    weekEnd,
+    label: `${formatShortDate(weekStart)} ~ ${formatShortDate(weekEnd)}`
+  };
+}
+
 export function formatDisplayDate(dateStr: string): string {
   const target = parseLocalDateStr(dateStr);
   const todayStr = getTodayDateStr();
