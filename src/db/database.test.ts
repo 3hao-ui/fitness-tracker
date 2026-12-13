@@ -397,4 +397,50 @@ describe('Local-First Dexie Database & JSON Backup', () => {
     expect(allActive.map((w) => w.id)[0]).toBe(early.id);
     expect(allActive).toHaveLength(2);
   });
+
+  it('preserves sleep/supplement fields across water/carb updates and supports profileRepo.patch', async () => {
+    await profileRepo.save({
+      gender: 'male',
+      age: 26,
+      heightCm: 178,
+      weightKg: 75,
+      activityLevel: 'moderate',
+      goalType: 'fat_loss',
+      targetCalories: 2000,
+      targetProteinG: 140,
+      targetCarbsG: 220,
+      targetFatG: 60,
+      includeWorkoutInBudget: true,
+      enableSupplements: true,
+      customSupplements: ['鱼油']
+    });
+
+    await profileRepo.patch({ targetCalories: 1920 });
+    const patched = await profileRepo.get();
+    expect(patched?.targetCalories).toBe(1920);
+    expect(patched?.enableSupplements).toBe(true);
+    expect(patched?.customSupplements).toEqual(['鱼油']);
+
+    await dailyStatusRepo.patchByDate('2026-12-13', {
+      sleepHours: 5.5,
+      readiness: 'fatigued',
+      creatineTaken: true,
+      caffeineMg: 150,
+      checkedSupplements: ['鱼油']
+    });
+    await dailyStatusRepo.addWater('2026-12-13', 500);
+    await dailyStatusRepo.setCarbDayType('2026-12-13', 'high');
+
+    const status = await dailyStatusRepo.getByDate('2026-12-13');
+    expect(status?.waterMl).toBe(500);
+    expect(status?.carbDayType).toBe('high');
+    expect(status?.sleepHours).toBe(5.5);
+    expect(status?.readiness).toBe('fatigued');
+    expect(status?.creatineTaken).toBe(true);
+    expect(status?.caffeineMg).toBe(150);
+    expect(status?.checkedSupplements).toEqual(['鱼油']);
+
+    const range = await dailyStatusRepo.listRange('2026-12-10', '2026-12-13');
+    expect(range).toHaveLength(1);
+  });
 });

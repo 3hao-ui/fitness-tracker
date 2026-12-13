@@ -1,6 +1,7 @@
 import type {
   CarbDayType,
   MealLog,
+  MealType,
   StrengthExerciseLog,
   UserProfile,
   WorkoutLog
@@ -87,6 +88,14 @@ export function inferStrengthMet(exercises: StrengthExerciseLog[]): number {
   return 3.8;
 }
 
+export interface MealProteinPulse {
+  mealType: MealType;
+  label: string;
+  proteinG: number;
+  hitThreshold: boolean;
+  hasLoggedMeal: boolean;
+}
+
 export interface DailyEnergySummary {
   carbDayType: CarbDayType;
   effectiveTargets: EffectiveDailyTargets;
@@ -100,6 +109,11 @@ export interface DailyEnergySummary {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  fiberG: number;
+  targetFiberG: number;
+  minPerMealProteinG: number;
+  mealProteinPulses: MealProteinPulse[];
+  mpsHitCount: number;
   sodiumMg: number;
   potassiumMg: number;
   equivalentSaltG: number;
@@ -157,6 +171,33 @@ export function summarizeDailyEnergy(
   const proteinG = Math.round(activeMeals.reduce((acc, m) => acc + m.proteinG, 0) * 10) / 10;
   const carbsG = Math.round(activeMeals.reduce((acc, m) => acc + m.carbsG, 0) * 10) / 10;
   const fatG = Math.round(activeMeals.reduce((acc, m) => acc + m.fatG, 0) * 10) / 10;
+  const fiberG = Math.round(activeMeals.reduce((acc, m) => acc + (m.fiberG ?? 0), 0) * 10) / 10;
+  const targetFiberG =
+    profile.targetFiberG ??
+    Math.min(45, Math.max(20, Math.round((effectiveTargets.targetCalories / 1000) * 14)));
+
+  // Schoenfeld & Aragon (JISSN 2018): >= 0.4 g/kg per meal triggers maximal MPS leucine threshold
+  const minPerMealProteinG = Math.max(20, Math.round(profile.weightKg * 0.4 * 10) / 10);
+  const pulseSlots: Array<{ mealType: MealType; label: string }> = [
+    { mealType: 'breakfast', label: '早餐' },
+    { mealType: 'lunch', label: '午餐' },
+    { mealType: 'dinner', label: '晚餐' },
+    { mealType: 'snack', label: '加餐' }
+  ];
+  const mealProteinPulses: MealProteinPulse[] = pulseSlots.map(({ mealType, label }) => {
+    const slotMeals = activeMeals.filter((m) => m.mealType === mealType);
+    const slotProteinG =
+      Math.round(slotMeals.reduce((acc, m) => acc + m.proteinG, 0) * 10) / 10;
+    return {
+      mealType,
+      label,
+      proteinG: slotProteinG,
+      hitThreshold: slotProteinG >= minPerMealProteinG,
+      hasLoggedMeal: slotMeals.length > 0
+    };
+  });
+  const mpsHitCount = mealProteinPulses.filter((p) => p.hitThreshold).length;
+
   const sodiumMg = Math.round(activeMeals.reduce((acc, m) => acc + (m.sodiumMg ?? 0), 0));
   const potassiumMg = Math.round(activeMeals.reduce((acc, m) => acc + (m.potassiumMg ?? 0), 0));
   const equivalentSaltG = sodiumToSaltGrams(sodiumMg);
@@ -227,6 +268,11 @@ export function summarizeDailyEnergy(
     proteinG,
     carbsG,
     fatG,
+    fiberG,
+    targetFiberG,
+    minPerMealProteinG,
+    mealProteinPulses,
+    mpsHitCount,
     sodiumMg,
     potassiumMg,
     equivalentSaltG,

@@ -33,6 +33,7 @@ import type {
   WorkoutTimingTag
 } from '../../types/models';
 import { formatDisplayDate, getTodayDateStr, shiftDateStr } from '../../utils/date';
+import { RecoveryAndSupplementsPanel } from './RecoveryAndSupplementsPanel';
 import { TrendChartsCard } from './TrendChartsCard';
 
 export interface DashboardPageProps {
@@ -293,6 +294,12 @@ export function DashboardPage({
   const isPotassiumMet = summary.potassiumMg >= targetPotassiumMg;
   const remainingPotassiumMg = Math.max(0, targetPotassiumMg - summary.potassiumMg);
 
+  const safeTargetFiberG = Math.max(1, summary.targetFiberG);
+  const fiberPercent = Math.round((summary.fiberG / safeTargetFiberG) * 100);
+  const fiberBarWidth = Math.min(100, fiberPercent);
+  const isFiberMet = summary.fiberG >= summary.targetFiberG;
+  const remainingFiberG = Math.max(0, Math.round((summary.targetFiberG - summary.fiberG) * 10) / 10);
+
   const targetWaterMl = summary.effectiveTargetWaterMl;
   const waterDynamicDeltaMl = summary.effectiveTargetWaterMl - summary.baseTargetWaterMl;
   const safeTargetWaterMl = Math.max(1, targetWaterMl);
@@ -531,6 +538,90 @@ export function DashboardPage({
             barClassName="bg-rose-500"
             dotClassName="bg-rose-500"
           />
+        </div>
+
+        {/* Per-Meal Protein Leucine Synthesis Pulses (0.4 g/kg/meal) + Dietary Fiber Bar */}
+        <div className="mt-4 border-t border-slate-100 pt-3.5 space-y-3">
+          {/* 4-Slot Protein Synthesis Pulse Strip */}
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-slate-700">
+                每餐蛋白合成脉冲 · 亮氨酸阈值 ≥ {summary.minPerMealProteinG}g/餐
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                  summary.mpsHitCount >= 3
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                已触发 {summary.mpsHitCount} / 4 餐
+              </span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-1.5">
+              {summary.mealProteinPulses.map((slot) => (
+                <div
+                  key={slot.mealType}
+                  className={`rounded-xl border px-2 py-1.5 text-center tabular-nums transition ${
+                    slot.hitThreshold
+                      ? 'border-emerald-200 bg-emerald-50/80 text-emerald-800'
+                      : slot.hasLoggedMeal
+                        ? 'border-amber-200 bg-amber-50/60 text-amber-800'
+                        : 'border-slate-200/70 bg-slate-50/60 text-slate-400'
+                  }`}
+                >
+                  <div className="text-[11px] font-medium">
+                    {slot.hitThreshold ? '⚡ ' : ''}
+                    {slot.label}
+                  </div>
+                  <div className="text-xs font-bold mt-0.5">
+                    {slot.hasLoggedMeal ? `${slot.proteinG}g` : '未记'}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Dietary Fiber Bar (ISSN 14g / 1000 kcal) */}
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-1.5 font-medium text-slate-700">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    isFiberMet ? 'bg-emerald-500' : 'bg-lime-500'
+                  }`}
+                />
+                <span>膳食纤维 · 饱腹感与肠道健康</span>
+              </div>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                  isFiberMet
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-lime-50 text-lime-800 border border-lime-200/70'
+                }`}
+              >
+                {isFiberMet ? '已达标' : `还差 ${remainingFiberG} g`}
+              </span>
+            </div>
+
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  isFiberMet ? 'bg-emerald-500' : 'bg-lime-500'
+                }`}
+                style={{ width: `${fiberBarWidth}%` }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between text-xs tabular-nums">
+              <span className="font-semibold text-slate-800">
+                已摄入 {summary.fiberG}{' '}
+                <span className="font-normal text-slate-400">/ {summary.targetFiberG} g</span>
+              </span>
+              <span className="text-slate-400">{fiberPercent}%（按 14g/1000kcal）</span>
+            </div>
+          </div>
         </div>
 
         {/* Dedicated Sodium / Salt Tracking Row */}
@@ -797,6 +888,9 @@ export function DashboardPage({
         </form>
       </section>
 
+      {/* 4.2. Sleep, Recovery Readiness & Opt-In ISSN Supplement Cabin */}
+      <RecoveryAndSupplementsPanel selectedDate={selectedDate} profile={profile} />
+
       {/* 4.5. Quick Actions Row */}
       <section className="grid grid-cols-2 gap-3 sm:gap-3.5">
         <button
@@ -922,6 +1016,11 @@ export function DashboardPage({
                         <span>蛋 {meal.proteinG}g</span>
                         <span>碳 {meal.carbsG}g</span>
                         <span>脂 {meal.fatG}g</span>
+                        {(meal.fiberG ?? 0) > 0 && (
+                          <span className="font-medium text-lime-700">
+                            纤 {meal.fiberG}g
+                          </span>
+                        )}
                         {(meal.sodiumMg ?? 0) > 0 && (
                           <span className="font-medium text-indigo-600">
                             钠 {meal.sodiumMg}mg

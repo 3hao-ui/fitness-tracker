@@ -9,6 +9,7 @@ import {
   Flame,
   Loader2,
   Plus,
+  Shield,
   Sparkles,
   Timer,
   Trash2,
@@ -31,6 +32,7 @@ import {
   type MuscleGroup,
   type PresetStrengthExercise
 } from '../../domain/presetWorkouts';
+import { applyActiveDeloadToExercises } from '../../domain/recoveryCoach';
 import {
   buildExerciseHistoryMap,
   evaluateSetPr,
@@ -103,6 +105,7 @@ export function StrengthEditor({
   // Rest timer state
   const [restPreference, setRestPreference] = useState<RestPreference>('auto');
   const [restTimer, setRestTimer] = useState<ActiveRestTimer | null>(null);
+  const [deloadMode, setDeloadMode] = useState(false);
 
   // Save custom template inline state
   const [showSaveTemplateBox, setShowSaveTemplateBox] = useState(false);
@@ -264,7 +267,7 @@ export function StrengthEditor({
     setDurationMinutes(template.defaultDurationMinutes || 50);
 
     let prefilledCount = 0;
-    const nextExercises: EditableExercise[] = template.exercises.map((tplEx) => {
+    let nextExercises: EditableExercise[] = template.exercises.map((tplEx) => {
       const hasHistory = exerciseHistoryMap.has(normalizeExerciseKey(tplEx.name));
       if (hasHistory) prefilledCount += 1;
       return {
@@ -280,12 +283,29 @@ export function StrengthEditor({
       };
     });
 
+    if (deloadMode) {
+      nextExercises = applyActiveDeloadToExercises(nextExercises);
+      setTitle(template.name.startsWith('[减载]') ? template.name : `[减载] ${template.name}`);
+    }
+
     setExercises(nextExercises);
     onSaved(
-      prefilledCount > 0
-        ? `已载入课表「${template.name}」（自动带入 ${prefilledCount} 个动作的历史重量）`
-        : `已载入课表「${template.name}」(${nextExercises.length} 个动作)`
+      deloadMode
+        ? `已按「科学减载模式」载入「${template.name}」（保留100%重量、正式组数减半、RIR 3）`
+        : prefilledCount > 0
+          ? `已载入课表「${template.name}」（自动带入 ${prefilledCount} 个动作的历史重量）`
+          : `已载入课表「${template.name}」(${nextExercises.length} 个动作)`
     );
+  };
+
+  const handleToggleDeloadMode = () => {
+    const nextEnabled = !deloadMode;
+    setDeloadMode(nextEnabled);
+    if (nextEnabled && exercises.length > 0) {
+      setExercises((prev) => applyActiveDeloadToExercises(prev));
+      setTitle((prev) => (prev && !prev.startsWith('[减载]') ? `[减载] ${prev}` : prev));
+      onSaved('已切换为「科学减载模式」：当前动作已保留原重量、正式组数减半且目标 RIR 3');
+    }
   };
 
   const handleAiParse = async () => {
@@ -789,17 +809,39 @@ export function StrengthEditor({
             })}
           </div>
 
-          <button
-            type="button"
-            onClick={() =>
-              startRestTimer(restPreference === 'auto' ? 90 : restPreference, '手动组间休息')
-            }
-            className="inline-flex items-center gap-1 rounded-lg bg-slate-900 hover:bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-white transition cursor-pointer"
-          >
-            <Timer className="h-3 w-3" />
-            立即计时
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              aria-pressed={deloadMode}
+              onClick={handleToggleDeloadMode}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                deloadMode
+                  ? 'bg-sky-600 border-sky-600 text-white shadow-sm'
+                  : 'bg-white border-sky-200 text-sky-700 hover:bg-sky-50'
+              }`}
+            >
+              <Shield className="h-3 w-3" />
+              {deloadMode ? '减载模式已开启' : '科学减载模式'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                startRestTimer(restPreference === 'auto' ? 90 : restPreference, '手动组间休息')
+              }
+              className="inline-flex items-center gap-1 rounded-lg bg-slate-900 hover:bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-white transition cursor-pointer"
+            >
+              <Timer className="h-3 w-3" />
+              立即计时
+            </button>
+          </div>
         </div>
+
+        {deloadMode && (
+          <div className="rounded-xl border border-sky-200/80 bg-sky-50/80 px-3 py-2 text-[11px] font-medium text-sky-900 leading-relaxed">
+            🛡️ <strong>科学主动减载模式（PeerJ 2024 循证）</strong>：保留 100% 历史训练重量维持神经募集与绝对力量，正式组数自动减半（-45%）、目标 RIR 3，快速清除关节与中枢疲劳。
+          </div>
+        )}
 
         {/* Muscle Group Filter Pills */}
         <div className="space-y-2.5">

@@ -503,4 +503,73 @@ describe('energy domain formulas', () => {
     expect(neutral.naKBalanceStatus.state).toBe('neutral');
     expect(neutral.naKBalanceStatus.message).toContain('高钾消水肿');
   });
+
+  it('tracks 4-slot per-meal leucine protein threshold (0.4 g/kg) and 14g/1000kcal fiber target', () => {
+    const meals: MealLog[] = [
+      {
+        id: 'b1',
+        date: '2026-12-13',
+        mealType: 'breakfast',
+        title: '燕麦蛋清碗',
+        portionNote: '1份',
+        calories: 420,
+        proteinG: 32,
+        carbsG: 50,
+        fatG: 8,
+        fiberG: 8.5,
+        items: [],
+        source: 'preset',
+        updatedAt: 1,
+        deletedAt: null,
+        syncStatus: 'synced'
+      },
+      {
+        id: 'l1',
+        date: '2026-12-13',
+        mealType: 'lunch',
+        title: '鸡胸糙米西兰花',
+        portionNote: '1份',
+        calories: 560,
+        proteinG: 46,
+        carbsG: 65,
+        fatG: 10,
+        fiberG: 9.2,
+        items: [],
+        source: 'preset',
+        updatedAt: 2,
+        deletedAt: null,
+        syncStatus: 'synced'
+      },
+      {
+        id: 's1',
+        date: '2026-12-13',
+        mealType: 'snack',
+        title: '香蕉',
+        portionNote: '1根',
+        calories: 105,
+        proteinG: 1.3,
+        carbsG: 27,
+        fatG: 0.3,
+        fiberG: 2.6,
+        items: [],
+        source: 'preset',
+        updatedAt: 3,
+        deletedAt: null,
+        syncStatus: 'synced'
+      }
+    ];
+
+    const summary = summarizeDailyEnergy(baseProfile, meals, []);
+    expect(summary.minPerMealProteinG).toBe(30);
+    expect(summary.mpsHitCount).toBe(2);
+    expect(summary.mealProteinPulses.find((p) => p.mealType === 'breakfast')?.hitThreshold).toBe(
+      true
+    );
+    expect(summary.mealProteinPulses.find((p) => p.mealType === 'snack')?.hitThreshold).toBe(false);
+    expect(summary.mealProteinPulses.find((p) => p.mealType === 'dinner')?.hasLoggedMeal).toBe(
+      false
+    );
+    expect(summary.fiberG).toBe(20.3);
+    expect(summary.targetFiberG).toBe(27);
+  });
 });

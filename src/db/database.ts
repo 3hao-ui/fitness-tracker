@@ -70,8 +70,29 @@ export const profileRepo = {
     return db.userProfile.get('current');
   },
   async save(data: Omit<UserProfile, keyof SyncMeta>): Promise<UserProfile> {
+    const existing = await db.userProfile.get('current');
     const record: UserProfile = {
       ...data,
+      enableCarbCycle: data.enableCarbCycle ?? existing?.enableCarbCycle,
+      enableSupplements: data.enableSupplements ?? existing?.enableSupplements,
+      customSupplements: data.customSupplements ?? existing?.customSupplements,
+      targetFiberG: data.targetFiberG ?? existing?.targetFiberG,
+      id: 'current',
+      updatedAt: Date.now(),
+      deletedAt: null,
+      syncStatus: 'pending'
+    };
+    await db.userProfile.put(record);
+    return record;
+  },
+  async patch(
+    patch: Partial<Omit<UserProfile, keyof SyncMeta>>
+  ): Promise<UserProfile | undefined> {
+    const existing = await db.userProfile.get('current');
+    if (!existing) return undefined;
+    const record: UserProfile = {
+      ...existing,
+      ...patch,
       id: 'current',
       updatedAt: Date.now(),
       deletedAt: null,
@@ -232,49 +253,45 @@ export const dailyStatusRepo = {
     const rows = await db.dailyStatus.where('date').equals(date).toArray();
     return rows.find((r) => r.deletedAt === null);
   },
-  async addWater(date: string, deltaMl: number): Promise<DailyStatusLog> {
-    const existing = await this.getByDate(date);
-    const nextWaterMl = Math.max(0, Math.round((existing?.waterMl ?? 0) + deltaMl));
-    const record: DailyStatusLog = {
-      id: existing?.id ?? `status-${date}`,
-      date,
-      waterMl: nextWaterMl,
-      carbDayType: existing?.carbDayType ?? 'standard',
-      updatedAt: Date.now(),
-      deletedAt: null,
-      syncStatus: 'pending'
-    };
-    await db.dailyStatus.put(record);
-    return record;
+  async listRange(startDate: string, endDate: string): Promise<DailyStatusLog[]> {
+    const rows = await db.dailyStatus
+      .where('date')
+      .between(startDate, endDate, true, true)
+      .toArray();
+    return rows
+      .filter((r) => r.deletedAt === null)
+      .sort((a, b) => a.date.localeCompare(b.date));
   },
-  async setWater(date: string, waterMl: number): Promise<DailyStatusLog> {
-    const existing = await this.getByDate(date);
-    const nextWaterMl = Math.max(0, Math.round(waterMl));
-    const record: DailyStatusLog = {
-      id: existing?.id ?? `status-${date}`,
-      date,
-      waterMl: nextWaterMl,
-      carbDayType: existing?.carbDayType ?? 'standard',
-      updatedAt: Date.now(),
-      deletedAt: null,
-      syncStatus: 'pending'
-    };
-    await db.dailyStatus.put(record);
-    return record;
-  },
-  async setCarbDayType(date: string, carbDayType: CarbDayType): Promise<DailyStatusLog> {
+  async patchByDate(
+    date: string,
+    patch: Partial<Omit<DailyStatusLog, keyof SyncMeta | 'date'>>
+  ): Promise<DailyStatusLog> {
     const existing = await this.getByDate(date);
     const record: DailyStatusLog = {
+      ...existing,
       id: existing?.id ?? `status-${date}`,
       date,
       waterMl: existing?.waterMl ?? 0,
-      carbDayType,
+      carbDayType: existing?.carbDayType ?? 'standard',
+      ...patch,
       updatedAt: Date.now(),
       deletedAt: null,
       syncStatus: 'pending'
     };
     await db.dailyStatus.put(record);
     return record;
+  },
+  async addWater(date: string, deltaMl: number): Promise<DailyStatusLog> {
+    const existing = await this.getByDate(date);
+    const nextWaterMl = Math.max(0, Math.round((existing?.waterMl ?? 0) + deltaMl));
+    return this.patchByDate(date, { waterMl: nextWaterMl });
+  },
+  async setWater(date: string, waterMl: number): Promise<DailyStatusLog> {
+    const nextWaterMl = Math.max(0, Math.round(waterMl));
+    return this.patchByDate(date, { waterMl: nextWaterMl });
+  },
+  async setCarbDayType(date: string, carbDayType: CarbDayType): Promise<DailyStatusLog> {
+    return this.patchByDate(date, { carbDayType });
   }
 };
 

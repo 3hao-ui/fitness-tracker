@@ -59,6 +59,7 @@ export interface RecommendedRecipePlan {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  fiberG: number;
   sodiumMg: number;
   potassiumMg: number;
   matchScore: number;
@@ -963,6 +964,7 @@ export function recommendMealsForGap(params: {
     let proteinG = 0;
     let carbsG = 0;
     let fatG = 0;
+    let fiberG = 0;
     let sodiumMg = 0;
     let potassiumMg = 0;
 
@@ -981,6 +983,7 @@ export function recommendMealsForGap(params: {
         proteinG: scaled.proteinG,
         carbsG: scaled.carbsG,
         fatG: scaled.fatG,
+        fiberG: scaled.fiberG,
         sodiumMg: scaled.sodiumMg,
         potassiumMg: scaled.potassiumMg
       });
@@ -988,6 +991,7 @@ export function recommendMealsForGap(params: {
       proteinG += scaled.proteinG;
       carbsG += scaled.carbsG;
       fatG += scaled.fatG;
+      fiberG += scaled.fiberG;
       sodiumMg += scaled.sodiumMg;
       potassiumMg += scaled.potassiumMg;
     }
@@ -997,6 +1001,7 @@ export function recommendMealsForGap(params: {
       proteinG: roundOneDecimal(proteinG),
       carbsG: roundOneDecimal(carbsG),
       fatG: roundOneDecimal(fatG),
+      fiberG: roundOneDecimal(fiberG),
       sodiumMg: Math.round(sodiumMg),
       potassiumMg: Math.round(potassiumMg)
     };

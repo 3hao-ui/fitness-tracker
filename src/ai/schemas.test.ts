@@ -28,6 +28,7 @@ describe('AI JSON extraction and Zod validation', () => {
       proteinG: 13.6,
       carbsG: 1.2,
       fatG: 10.6,
+      fiberG: 0,
       sodiumMg: 0,
       potassiumMg: 0
     });

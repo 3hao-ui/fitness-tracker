@@ -233,9 +233,10 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
     const proteinG = roundOneDecimal(dailyMeals.reduce((sum, m) => sum + m.proteinG, 0));
     const carbsG = roundOneDecimal(dailyMeals.reduce((sum, m) => sum + m.carbsG, 0));
     const fatG = roundOneDecimal(dailyMeals.reduce((sum, m) => sum + m.fatG, 0));
+    const fiberG = roundOneDecimal(dailyMeals.reduce((sum, m) => sum + (m.fiberG ?? 0), 0));
     const sodiumMg = Math.round(dailyMeals.reduce((sum, m) => sum + (m.sodiumMg ?? 0), 0));
     const potassiumMg = Math.round(dailyMeals.reduce((sum, m) => sum + (m.potassiumMg ?? 0), 0));
-    return { calories, proteinG, carbsG, fatG, sodiumMg, potassiumMg };
+    return { calories, proteinG, carbsG, fatG, fiberG, sodiumMg, potassiumMg };
   }, [dailyMeals]);
 
   const prepBowlTotals = useMemo(() => {
@@ -243,11 +244,14 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
     const proteinG = roundOneDecimal(prepBowlItems.reduce((sum, item) => sum + item.proteinG, 0));
     const carbsG = roundOneDecimal(prepBowlItems.reduce((sum, item) => sum + item.carbsG, 0));
     const fatG = roundOneDecimal(prepBowlItems.reduce((sum, item) => sum + item.fatG, 0));
+    const fiberG = roundOneDecimal(
+      prepBowlItems.reduce((sum, item) => sum + (item.fiberG ?? 0), 0)
+    );
     const sodiumMg = Math.round(prepBowlItems.reduce((sum, item) => sum + (item.sodiumMg ?? 0), 0));
     const potassiumMg = Math.round(
       prepBowlItems.reduce((sum, item) => sum + (item.potassiumMg ?? 0), 0)
     );
-    return { calories, proteinG, carbsG, fatG, sodiumMg, potassiumMg };
+    return { calories, proteinG, carbsG, fatG, fiberG, sodiumMg, potassiumMg };
   }, [prepBowlItems]);
 
   const defaultPrepBowlTitle = useMemo(() => {
@@ -376,6 +380,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
       proteinG: scaled.proteinG,
       carbsG: scaled.carbsG,
       fatG: scaled.fatG,
+      fiberG: scaled.fiberG,
       sodiumMg: scaled.sodiumMg,
       potassiumMg: scaled.potassiumMg
     };
@@ -413,6 +418,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
         proteinG: prepBowlTotals.proteinG,
         carbsG: prepBowlTotals.carbsG,
         fatG: prepBowlTotals.fatG,
+        fiberG: prepBowlTotals.fiberG,
         sodiumMg: prepBowlTotals.sodiumMg,
         potassiumMg: prepBowlTotals.potassiumMg,
         items: copiedItems,
@@ -427,6 +433,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
           proteinG: prepBowlTotals.proteinG,
           carbsG: prepBowlTotals.carbsG,
           fatG: prepBowlTotals.fatG,
+          fiberG: prepBowlTotals.fiberG,
           sodiumMg: prepBowlTotals.sodiumMg,
           potassiumMg: prepBowlTotals.potassiumMg,
           timingTag,
@@ -464,6 +471,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
       proteinG: scaled.proteinG,
       carbsG: scaled.carbsG,
       fatG: scaled.fatG,
+      fiberG: scaled.fiberG,
       sodiumMg: scaled.sodiumMg,
       potassiumMg: scaled.potassiumMg,
       items: [
@@ -474,6 +482,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
           proteinG: scaled.proteinG,
           carbsG: scaled.carbsG,
           fatG: scaled.fatG,
+          fiberG: scaled.fiberG,
           sodiumMg: scaled.sodiumMg,
           potassiumMg: scaled.potassiumMg
         }
@@ -489,6 +498,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
         proteinG: scaled.proteinG,
         carbsG: scaled.carbsG,
         fatG: scaled.fatG,
+        fiberG: scaled.fiberG,
         sodiumMg: scaled.sodiumMg,
         potassiumMg: scaled.potassiumMg,
         timingTag
@@ -517,6 +527,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
       proteinG: fav.proteinG,
       carbsG: fav.carbsG,
       fatG: fav.fatG,
+      fiberG: fav.fiberG ?? 0,
       sodiumMg: fav.sodiumMg ?? 0,
       potassiumMg: fav.potassiumMg ?? 0,
       items: fav.items ? fav.items.map((sub) => ({ ...sub })) : [],
@@ -982,8 +993,19 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
                   <span className="rounded-full bg-teal-50 border border-teal-200/80 px-2.5 py-0.5 font-semibold text-teal-700">
                     总钾 {prepBowlTotals.potassiumMg} mg
                   </span>
+                  {prepBowlTotals.fiberG > 0 && (
+                    <span className="rounded-full bg-lime-50 border border-lime-200/80 px-2.5 py-0.5 font-semibold text-lime-800">
+                      纤维 {prepBowlTotals.fiberG} g
+                    </span>
+                  )}
                 </div>
               </div>
+
+              {timingTag === 'pre_workout' && prepBowlTotals.fiberG >= 8 && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] font-medium text-amber-900">
+                  💡 练前一餐膳食纤维偏高（{prepBowlTotals.fiberG}g ≥ 8g）可能延缓胃排空引起练中腹胀，练前 60~90 分钟建议优选白米/大米糊/香蕉等低纤快碳。
+                </div>
+              )}
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-0.5">
                 <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
@@ -1782,6 +1804,11 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
                         <span>蛋 {meal.proteinG}g</span>
                         <span>碳 {meal.carbsG}g</span>
                         <span>脂 {meal.fatG}g</span>
+                        {(meal.fiberG ?? 0) > 0 && (
+                          <span className="rounded-md bg-lime-50 px-1.5 py-0.5 font-medium text-lime-800">
+                            纤 {meal.fiberG}g
+                          </span>
+                        )}
                         {(meal.sodiumMg ?? 0) > 0 && (
                           <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 font-medium text-indigo-700">
                             钠 {meal.sodiumMg}mg

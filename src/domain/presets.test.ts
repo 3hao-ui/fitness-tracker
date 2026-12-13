@@ -3,6 +3,7 @@ import {
   FOOD_CATEGORIES,
   PRESET_FOODS,
   isHighPotassiumFood,
+  resolveFoodFiberPer100g,
   scalePresetFoodByGrams,
   searchPresetFoods,
   type FoodCategory,
@@ -152,6 +153,7 @@ describe('presetFoods domain library', () => {
       proteinG: Math.round(((rice.proteinPer100g * 150) / 100) * 10) / 10,
       carbsG: Math.round(((rice.carbsPer100g * 150) / 100) * 10) / 10,
       fatG: Math.round(((rice.fatPer100g * 150) / 100) * 10) / 10,
+      fiberG: Math.round(((resolveFoodFiberPer100g(rice) * 150) / 100) * 10) / 10,
       sodiumMg: Math.round((rice.sodiumPer100g * 150) / 100),
       potassiumMg: Math.round((rice.potassiumPer100g * 150) / 100)
     });
@@ -165,6 +167,7 @@ describe('presetFoods domain library', () => {
         proteinG: 0,
         carbsG: 0,
         fatG: 0,
+        fiberG: 0,
         sodiumMg: 393,
         potassiumMg: 0
       });
@@ -173,6 +176,7 @@ describe('presetFoods domain library', () => {
         proteinG: 0,
         carbsG: 0,
         fatG: 0,
+        fiberG: 0,
         sodiumMg: 197,
         potassiumMg: 0
       });
@@ -186,10 +190,17 @@ describe('presetFoods domain library', () => {
         proteinG: 0,
         carbsG: 0,
         fatG: 5,
+        fiberG: 0,
         sodiumMg: 0,
         potassiumMg: 0
       });
     }
+
+    // Fiber calibration sanity check: oats & broccoli have high fiber, chicken breast has 0
+    const oats = PRESET_FOODS.find((f) => f.name === '燕麦片(干)');
+    const chicken = PRESET_FOODS.find((f) => f.id === 'raw-chicken-breast');
+    expect(oats && resolveFoodFiberPer100g(oats)).toBeGreaterThanOrEqual(10);
+    expect(chicken && resolveFoodFiberPer100g(chicken)).toBe(0);
 
     // Concrete numerical verification using a custom item for precision
     const sample = {
@@ -203,15 +214,17 @@ describe('presetFoods domain library', () => {
       proteinPer100g: 2.6,
       carbsPer100g: 25.9,
       fatPer100g: 0.3,
+      fiberPer100g: 2.0,
       sodiumPer100g: 2,
       potassiumPer100g: 320
     };
-    // 150g: cal=174, protein=3.9, carbs=38.85 -> 38.9, fat=0.45 -> 0.5, sodium=3, potassium=480
+    // 150g: cal=174, protein=3.9, carbs=38.85 -> 38.9, fat=0.45 -> 0.5, fiber=3, sodium=3, potassium=480
     expect(scalePresetFoodByGrams(sample, 150)).toEqual({
       calories: 174,
       proteinG: 3.9,
       carbsG: 38.9,
       fatG: 0.5,
+      fiberG: 3,
       sodiumMg: 3,
       potassiumMg: 480
     });
@@ -222,6 +235,7 @@ describe('presetFoods domain library', () => {
       proteinG: 0,
       carbsG: 0,
       fatG: 0,
+      fiberG: 0,
       sodiumMg: 0,
       potassiumMg: 0
     });
@@ -230,6 +244,7 @@ describe('presetFoods domain library', () => {
       proteinG: 0,
       carbsG: 0,
       fatG: 0,
+      fiberG: 0,
       sodiumMg: 0,
       potassiumMg: 0
     });

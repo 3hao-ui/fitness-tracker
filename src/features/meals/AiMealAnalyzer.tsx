@@ -71,6 +71,7 @@ export function AiMealAnalyzer({
   const [editProteinG, setEditProteinG] = useState(0);
   const [editCarbsG, setEditCarbsG] = useState(0);
   const [editFatG, setEditFatG] = useState(0);
+  const [editFiberG, setEditFiberG] = useState(0);
   const [editSodiumMg, setEditSodiumMg] = useState(0);
   const [editPotassiumMg, setEditPotassiumMg] = useState(0);
   const [saveToFavorites, setSaveToFavorites] = useState(false);
@@ -82,6 +83,7 @@ export function AiMealAnalyzer({
     setEditProteinG(roundOneDecimal(result.proteinG * nextMultiplier));
     setEditCarbsG(roundOneDecimal(result.carbsG * nextMultiplier));
     setEditFatG(roundOneDecimal(result.fatG * nextMultiplier));
+    setEditFiberG(roundOneDecimal((result.fiberG ?? 0) * nextMultiplier));
     setEditSodiumMg(Math.round((result.sodiumMg ?? 0) * nextMultiplier));
     setEditPotassiumMg(Math.round((result.potassiumMg ?? 0) * nextMultiplier));
   };
@@ -181,6 +183,7 @@ export function AiMealAnalyzer({
     const finalProteinG = Math.max(0, roundOneDecimal(editProteinG));
     const finalCarbsG = Math.max(0, roundOneDecimal(editCarbsG));
     const finalFatG = Math.max(0, roundOneDecimal(editFatG));
+    const finalFiberG = Math.max(0, roundOneDecimal(editFiberG));
     const finalSodiumMg = Math.max(0, Math.round(editSodiumMg));
     const finalPotassiumMg = Math.max(0, Math.round(editPotassiumMg));
 
@@ -190,6 +193,7 @@ export function AiMealAnalyzer({
       proteinG: roundOneDecimal(item.proteinG * multiplier),
       carbsG: roundOneDecimal(item.carbsG * multiplier),
       fatG: roundOneDecimal(item.fatG * multiplier),
+      fiberG: roundOneDecimal((item.fiberG ?? 0) * multiplier),
       sodiumMg: Math.round((item.sodiumMg ?? 0) * multiplier),
       potassiumMg: Math.round((item.potassiumMg ?? 0) * multiplier)
     }));
@@ -206,6 +210,7 @@ export function AiMealAnalyzer({
         proteinG: finalProteinG,
         carbsG: finalCarbsG,
         fatG: finalFatG,
+        fiberG: finalFiberG,
         sodiumMg: finalSodiumMg,
         potassiumMg: finalPotassiumMg,
         items: scaledItems,
@@ -221,6 +226,7 @@ export function AiMealAnalyzer({
           proteinG: finalProteinG,
           carbsG: finalCarbsG,
           fatG: finalFatG,
+          fiberG: finalFiberG,
           sodiumMg: finalSodiumMg,
           potassiumMg: finalPotassiumMg,
           timingTag,

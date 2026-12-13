@@ -27,8 +27,11 @@ export interface UserProfile extends SyncMeta {
   targetSodiumMg?: number;
   targetPotassiumMg?: number;
   targetWaterMl?: number;
+  targetFiberG?: number;
   includeWorkoutInBudget: boolean;
   enableCarbCycle?: boolean;
+  enableSupplements?: boolean;
+  customSupplements?: string[];
 }
 
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
@@ -41,6 +44,7 @@ export interface MealSubItem {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  fiberG?: number;
   sodiumMg?: number;
   potassiumMg?: number;
 }
@@ -54,6 +58,7 @@ export interface MealLog extends SyncMeta {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  fiberG?: number;
   sodiumMg?: number;
   potassiumMg?: number;
   items: MealSubItem[];
@@ -69,6 +74,7 @@ export interface FavoriteFood extends SyncMeta {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  fiberG?: number;
   sodiumMg?: number;
   potassiumMg?: number;
   timingTag?: WorkoutTimingTag;
@@ -128,10 +134,17 @@ export interface WeightLog extends SyncMeta {
   note?: string;
 }
 
+export type RecoveryReadiness = 'fresh' | 'normal' | 'fatigued';
+
 export interface DailyStatusLog extends SyncMeta {
   date: string; // YYYY-MM-DD
   waterMl: number;
   carbDayType: CarbDayType;
+  sleepHours?: number;
+  readiness?: RecoveryReadiness;
+  creatineTaken?: boolean;
+  caffeineMg?: number;
+  checkedSupplements?: string[];
 }
 
 export interface RecommendedGoals {

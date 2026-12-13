@@ -36,6 +36,7 @@ export interface PresetFoodItem {
   proteinPer100g: number;
   carbsPer100g: number;
   fatPer100g: number;
+  fiberPer100g?: number;
   sodiumPer100g: number;
   potassiumPer100g: number;
 }
@@ -45,6 +46,7 @@ export interface ScaledFoodMacros {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  fiberG: number;
   sodiumMg: number;
   potassiumMg: number;
 }
@@ -3381,15 +3383,102 @@ export function isHighPotassiumFood(item: PresetFoodItem): boolean {
   );
 }
 
+export function resolveFoodFiberPer100g(item: PresetFoodItem): number {
+  if (typeof item.fiberPer100g === 'number' && Number.isFinite(item.fiberPer100g)) {
+    return Math.max(0, item.fiberPer100g);
+  }
+
+  const name = item.name;
+
+  // Pure oils, salts, sauces, sweeteners, vinegar, and zero-fiber condiments
+  if (item.weightBasis === 'condiment') {
+    if (/花生酱|芝麻酱/.test(name)) return 6.5;
+    if (/肉桂粉|可可粉|黑胡椒|辣椒粉|花椒/.test(name)) return 12;
+    return 0;
+  }
+
+  // Pure animal proteins and dairy isolates
+  if (item.category === '肉蛋水产') return 0;
+  if (/乳清蛋白|酪蛋白|鸡蛋|蛋白|牛奶|酸奶|奶酪|芝士/.test(name)) return 0;
+  if (
+    item.category === '备赛生重食材' &&
+    /鸡|鸭|鹅|牛|羊|猪|鱼|虾|蟹|贝|鱿鱼|巴沙|罗非|鳕鱼|三文鱼|吞拿|瘦肉/.test(name)
+  ) {
+    return 0;
+  }
+
+  // Zero-fiber drinks
+  if (/咖啡|美式|拿铁|可乐|雪碧|茶|气泡水|苏打水|电解质/.test(name)) return 0;
+
+  // High-fiber grains, oats, nuts, seeds
+  if (/燕麦/.test(name)) return 10.6;
+  if (/奇亚籽|亚麻籽/.test(name)) return 30;
+  if (/巴旦木|杏仁|核桃|腰果|开心果|碧根果|榛子|夏威夷果|混合坚果|花生/.test(name)) {
+    return 8.5;
+  }
+  if (/藜麦/.test(name)) return 7.0;
+  if (/全麦/.test(name)) return 6.0;
+  if (/荞麦/.test(name)) return 5.5;
+  if (/糙米|黑米|紫米|杂粮|红豆|绿豆|黑豆|鹰嘴豆/.test(name)) return 3.6;
+  if (/玉米/.test(name)) return 2.9;
+  if (/红薯|紫薯|地瓜|贝贝南瓜/.test(name)) return 2.8;
+  if (/土豆|马铃薯/.test(name)) return 2.1;
+  if (/山药|芋头|南瓜/.test(name)) return 1.8;
+  if (/大米|米饭|米糊|白粥|小米粥|米粉|年糕|河粉/.test(name)) return 0.6;
+  if (/面条|挂面|意面|通心粉|馒头|花卷|包子|吐司|面包|贝果|烧饼|煎饼/.test(name)) return 1.6;
+
+  // Soy & legumes
+  if (/毛豆/.test(name)) return 4.0;
+  if (/腐竹|豆皮|千张|素鸡|豆干/.test(name)) return 2.8;
+  if (/豆腐|豆浆/.test(name)) return 1.2;
+
+  // Vegetables & mushrooms
+  if (/木耳|香菇|口蘑|金针菇|杏鲍菇|平菇|菌|菇/.test(name)) return 3.1;
+  if (/西兰花|芥兰|菜心|秋葵|四季豆|荷兰豆|豌豆|毛豆|蒜苔/.test(name)) return 2.8;
+  if (/芦笋|菠菜|油麦菜|芹菜|西芹|彩椒|青椒|胡萝卜|空心菜|茼蒿|韭菜|甘蓝/.test(name)) {
+    return 2.1;
+  }
+  if (/西红柿|番茄|圣女果|生菜|娃娃菜|白菜|包菜|卷心菜|花菜|菜花|茄子|豆芽/.test(name)) {
+    return 1.2;
+  }
+  if (/黄瓜|冬瓜|西葫芦|丝瓜|苦瓜|萝卜/.test(name)) return 0.8;
+  if (item.category === '蔬菜菌菇') return 1.8;
+
+  // Fruits
+  if (/牛油果/.test(name)) return 6.7;
+  if (/蓝莓|草莓|树莓|猕猴桃|火龙果|苹果|梨|芭乐|石榴|山楂/.test(name)) return 2.6;
+  if (/香蕉|橙子|橘子|西柚|柚子|桃|芒果|菠萝|木瓜|樱桃/.test(name)) return 2.2;
+  if (/西瓜|哈密瓜|甜瓜|葡萄|提子|荔枝|龙眼/.test(name)) return 0.6;
+  if (item.category === '水果坚果') return 2.0;
+
+  // Prepared home dishes & fast food
+  if (item.category === '家常炒菜') {
+    if (/清炒|蒜蓉|素炒|凉拌|拍黄瓜|地三鲜|麻婆豆腐|家常豆腐|番茄炒蛋/.test(name)) {
+      return 1.6;
+    }
+    if (/红烧肉|糖醋排骨|回锅肉|烤鸭|白切鸡|口水鸡|水煮肉|毛血旺/.test(name)) {
+      return 0.4;
+    }
+    return 1.0;
+  }
+
+  if (item.category === '主食粗粮') return 1.4;
+  if (item.category === '快餐小吃饮品') return 1.0;
+
+  return 0;
+}
+
 export function scalePresetFoodByGrams(item: PresetFoodItem, grams: number): ScaledFoodMacros {
   const safeGrams = Number.isFinite(grams) && grams > 0 ? grams : 0;
   const ratio = safeGrams / 100;
+  const fiberPer100g = resolveFoodFiberPer100g(item);
 
   return {
     calories: roundToInteger(item.caloriesPer100g * ratio),
     proteinG: roundToOneDecimal(item.proteinPer100g * ratio),
     carbsG: roundToOneDecimal(item.carbsPer100g * ratio),
     fatG: roundToOneDecimal(item.fatPer100g * ratio),
+    fiberG: roundToOneDecimal(fiberPer100g * ratio),
     sodiumMg: roundToInteger(item.sodiumPer100g * ratio),
     potassiumMg: roundToInteger(item.potassiumPer100g * ratio)
   };
