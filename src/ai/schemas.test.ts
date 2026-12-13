@@ -5,7 +5,10 @@ import {
   parseAiMealResult,
   parseAiMenuSniperResult,
   parseAiNutritionLabelResult,
+  parseAiPhysiqueAssessmentResult,
+  parseAiQuickLogBundle,
   parseAiStrengthResult,
+  parseAiWorkoutSplitPlanResult,
   parseCoachReplyWithActions,
   parseCoachReplyWithOptionalGoals,
   stripCoachActionBlocksForStreamPreview
@@ -317,5 +320,96 @@ describe('AI JSON extraction and Zod validation', () => {
     expect(stripCoachActionBlocksForStreamPreview(streamingPartial)).toBe(
       '建议开启 12 周腹肌刷脂期。'
     );
+  });
+
+  it('parses AI periodized workout split plan, physique assessment, and universal quick log bundle', () => {
+    const split = parseAiWorkoutSplitPlanResult(
+      JSON.stringify({
+        programTitle: '4天上下肢腹肌与倒三角强化课表',
+        periodizationNote: '减脂期保强度控容量，核心每周12组渐进负重',
+        days: [
+          {
+            name: 'Day 1 上肢推+核心',
+            splitTag: 'AI四分化',
+            defaultDurationMinutes: 60,
+            focusNote: '上胸与中束优先',
+            exercises: [
+              {
+                name: '上斜哑铃卧推',
+                muscleGroup: '胸部',
+                defaultSets: 4,
+                defaultWeightKg: 24,
+                defaultReps: 10,
+                restSeconds: 120
+              }
+            ]
+          }
+        ]
+      })
+    );
+    expect(split.days).toHaveLength(1);
+    expect(split.days[0].exercises[0].defaultWeightKg).toBe(24);
+
+    const physique = parseAiPhysiqueAssessmentResult(
+      JSON.stringify({
+        estimatedBodyFatRange: '13%~15%（结合海军体脂14.2%交叉校准）',
+        abDefinitionStatus: '上腹轮廓明显，下腹尚有薄层皮脂',
+        recompComparisonNote: '对比四周前腰围明显收窄且三角肌中束更饱满',
+        strengths: ['肩腰比框架优秀'],
+        weakPoints: ['上胸锁骨部饱满度偏弱'],
+        nextActionPlan: ['每周增加4组上斜推举与4组悬垂举腿']
+      })
+    );
+    expect(physique.estimatedBodyFatRange).toContain('13%~15%');
+    expect(physique.nextActionPlan).toHaveLength(1);
+
+    const bundle = parseAiQuickLogBundle(
+      JSON.stringify({
+        summaryNote: '识别到1餐、1次力量训练、500ml饮水与体重记录',
+        meals: [
+          {
+            mealType: 'lunch',
+            title: '鸡胸米饭碗',
+            portionNote: '180g生鸡胸+1碗米饭',
+            calories: 430,
+            proteinG: 45,
+            carbsG: 46,
+            fatG: 5.5,
+            sodiumMg: 420
+          }
+        ],
+        workouts: [
+          {
+            category: 'strength',
+            title: '推胸训练',
+            durationMinutes: 45,
+            metValue: 5,
+            exercises: [
+              {
+                name: '平板杠铃卧推',
+                muscleGroup: '胸部',
+                sets: [
+                  { weightKg: 80, reps: 8 },
+                  { weightKg: 80, reps: 8 }
+                ]
+              }
+            ]
+          }
+        ],
+        waterDeltaMl: 500,
+        weightKg: 73.6
+      })
+    );
+    expect(bundle.meals).toHaveLength(1);
+    expect(bundle.workouts[0].exercises[0].sets).toHaveLength(2);
+    expect(bundle.waterDeltaMl).toBe(500);
+    expect(bundle.weightKg).toBe(73.6);
+
+    // Empty bundle throws readable Chinese error
+    expect(() =>
+      parseAiQuickLogBundle(
+        JSON.stringify({ meals: [], workouts: [], waterDeltaMl: 0 })
+      )
+    ).toThrow(/未能从这句话中识别出/);
   });
 });

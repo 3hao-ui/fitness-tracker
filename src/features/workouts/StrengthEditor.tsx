@@ -44,6 +44,7 @@ import { hasValidAiKey, useSettingsStore } from '../../settings/settingsStore';
 import type { StrengthExerciseLog, StrengthSet, WorkoutLog } from '../../types/models';
 import { formatShortDate } from '../../utils/date';
 import { ExerciseProgressChart } from './ExerciseProgressChart';
+import { AiProgramGeneratorCard } from './AiProgramGeneratorCard';
 import { RestTimerFloatingBar, type ActiveRestTimer } from './RestTimerFloatingBar';
 import {
   WorkoutTemplateBar,
@@ -742,6 +743,14 @@ export function StrengthEditor({
           </button>
         </div>
       )}
+
+      {/* AI Batch 2 Upgrade 5: AI Weak-Point & Periodized Split Template Generator */}
+      <AiProgramGeneratorCard
+        selectedDate={selectedDate}
+        onLoadTemplate={handleLoadTemplate}
+        onSaved={onSaved}
+        onOpenSettings={onOpenSettings}
+      />
 
       {/* Upgrade 2: Built-in Split Templates + Saved Custom Templates */}
       <WorkoutTemplateBar onLoadTemplate={handleLoadTemplate} />

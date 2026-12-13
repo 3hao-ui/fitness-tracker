@@ -81,3 +81,16 @@ export async function compressPhysiquePhotoFile(file: File | Blob): Promise<stri
 
   return resizeImageElement(img, 720, 0.72);
 }
+
+export function wrapStoredDataUrlAsPhoto(dataUrl: string): CompressedMealPhoto {
+  const normalizedUrl = dataUrl.startsWith('data:')
+    ? dataUrl
+    : `data:image/jpeg;base64,${dataUrl}`;
+  const base64Payload = normalizedUrl.split(',')[1] ?? '';
+  return {
+    aiImageDataUrl: normalizedUrl,
+    thumbDataUrl: normalizedUrl,
+    mimeType: 'image/jpeg',
+    base64Payload
+  };
+}

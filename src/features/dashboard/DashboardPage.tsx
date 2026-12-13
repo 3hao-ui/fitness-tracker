@@ -33,6 +33,7 @@ import type {
   WorkoutTimingTag
 } from '../../types/models';
 import { formatDisplayDate, getTodayDateStr, shiftDateStr } from '../../utils/date';
+import { AiQuickActionCard } from './AiQuickActionCard';
 import { BodyCompositionCard } from './BodyCompositionCard';
 import { PhaseTrackerCard } from './PhaseTrackerCard';
 import { RecoveryAndSupplementsPanel } from './RecoveryAndSupplementsPanel';
@@ -358,6 +359,13 @@ export function DashboardPage({
 
       {/* 1.2. Multi-Month Periodization Phase Manager (100% Offline + AI Synced) */}
       <PhaseTrackerCard selectedDate={selectedDate} profile={profile} />
+
+      {/* 1.3. AI Batch 2 Upgrade 7: Universal 1-Sentence Quick Logger & Pre-Workout/Evening Briefings */}
+      <AiQuickActionCard
+        selectedDate={selectedDate}
+        profile={profile}
+        onOpenSettings={() => onNavigate('coach', 'settings')}
+      />
 
       {/* 1.5. Carb-Cycling Day Mode Switcher Bar (Opt-in only) */}
       {carbCycleEnabled && (
@@ -937,7 +945,11 @@ export function DashboardPage({
       <TrendChartsCard selectedDate={selectedDate} profile={profile} />
 
       {/* 5.5. Collapsible Body Measurements, US Navy BF%/FFMI & Local Progress Photos */}
-      <BodyCompositionCard selectedDate={selectedDate} profile={profile} />
+      <BodyCompositionCard
+        selectedDate={selectedDate}
+        profile={profile}
+        onOpenSettings={() => onNavigate('coach', 'settings')}
+      />
 
       {/* 6. Today's Timeline Card */}
       <section className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-4 sm:p-5 space-y-6">

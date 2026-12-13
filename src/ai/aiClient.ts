@@ -6,13 +6,19 @@ import {
   type AiMealResult,
   type AiMenuSniperResult,
   type AiNutritionLabelResult,
+  type AiPhysiqueAssessmentResult,
+  type AiQuickLogBundle,
   type AiStrengthResult,
+  type AiWorkoutSplitPlanResult,
   type CoachReplyWithActions,
   parseAiCustomRecipeResult,
   parseAiMealResult,
   parseAiMenuSniperResult,
   parseAiNutritionLabelResult,
+  parseAiPhysiqueAssessmentResult,
+  parseAiQuickLogBundle,
   parseAiStrengthResult,
+  parseAiWorkoutSplitPlanResult,
   parseCoachReplyWithActions,
   stripCoachActionBlocksForStreamPreview
 } from './schemas';
@@ -21,6 +27,7 @@ interface AdapterMessage {
   role: 'user' | 'assistant';
   text: string;
   photo?: CompressedMealPhoto;
+  photos?: CompressedMealPhoto[];
 }
 
 interface CallAiOptions {
@@ -150,6 +157,13 @@ function extractGeminiContent(data: unknown): string {
     .join('');
 }
 
+function collectMessagePhotos(msg: AdapterMessage): CompressedMealPhoto[] {
+  const list: CompressedMealPhoto[] = [];
+  if (msg.photo) list.push(msg.photo);
+  if (msg.photos && msg.photos.length > 0) list.push(...msg.photos);
+  return list;
+}
+
 function buildGeminiContents(messages: AdapterMessage[]) {
   return messages.map((msg) => {
     const parts: Array<
@@ -159,11 +173,11 @@ function buildGeminiContents(messages: AdapterMessage[]) {
     if (msg.text) {
       parts.push({ text: msg.text });
     }
-    if (msg.photo) {
+    for (const photo of collectMessagePhotos(msg)) {
       parts.push({
         inline_data: {
-          mime_type: msg.photo.mimeType,
-          data: msg.photo.base64Payload
+          mime_type: photo.mimeType,
+          data: photo.base64Payload
         }
       });
     }
@@ -178,15 +192,16 @@ function buildOpenAiMessages(systemPrompt: string, messages: AdapterMessage[]) {
   return [
     { role: 'system' as const, content: systemPrompt },
     ...messages.map((msg) => {
-      if (msg.photo) {
+      const photos = collectMessagePhotos(msg);
+      if (photos.length > 0) {
         return {
           role: msg.role,
           content: [
             { type: 'text' as const, text: msg.text },
-            {
+            ...photos.map((photo) => ({
               type: 'image_url' as const,
-              image_url: { url: msg.photo.aiImageDataUrl }
-            }
+              image_url: { url: photo.aiImageDataUrl }
+            }))
           ]
         };
       }
@@ -200,7 +215,7 @@ function buildOpenAiMessages(systemPrompt: string, messages: AdapterMessage[]) {
 
 async function callAiModel(ai: AiConfig, options: CallAiOptions): Promise<string> {
   const hasPhoto = Boolean(
-    options.hasPhoto || options.messages.some((m) => Boolean(m.photo))
+    options.hasPhoto || options.messages.some((m) => collectMessagePhotos(m).length > 0)
   );
   const { apiKey, baseUrl, model } = validateAiRequest(ai, hasPhoto);
   const temperature = options.temperature ?? 0.3;
@@ -291,7 +306,7 @@ async function streamAiModel(
   onTextDelta?: (accumulatedText: string) => void
 ): Promise<string> {
   const hasPhoto = Boolean(
-    options.hasPhoto || options.messages.some((m) => Boolean(m.photo))
+    options.hasPhoto || options.messages.some((m) => collectMessagePhotos(m).length > 0)
   );
   const { apiKey, baseUrl, model } = validateAiRequest(ai, hasPhoto);
   const temperature = options.temperature ?? 0.6;
@@ -984,4 +999,272 @@ export async function askNutritionCoachStream(
   );
 
   return parseCoachReplyWithActions(raw, params.selectedDate);
+}
+
+const PERIODIZED_SPLIT_SYSTEM_PROMPT = `你是一位拥有 NSCA-CSCS 与自然健美周期化编排经验的顶级力量训练教练。
+请根据用户每周可训练天数、单次训练时长、重点强化方向、当前多月周期阶段、教练长期记忆（伤病禁忌与器械环境）、本周 6 大肌群组数短板以及历史动作力量基准，生成一套可直接存入训练模板库的多天周期分化课表。
+
+核心编排准则：
+1. 严格遵守伤病禁忌与可用器械限制（例如有肩伤避开颈后推举/过深臂屈伸；居家只有哑铃就绝不排龙门架/史密斯机动作）。
+2. 容量与强度对齐周期阶段：减脂刷脂期保主项重量（6~10次/组）控总疲劳容量（单次约 14~20 组），并确保腹肌/核心渐进负重；干净增肌期把重点/弱项肌群安排在前半程并给出充沛刺激（周有效组数对齐 10~20 组黄金区间）。
+3. 按用户历史力量基准合理配重 defaultWeightKg（历史有记录的动作直接参考其历史工作重量或微幅渐进；自重动作填 0；无记录动作按体重给出安全起步重量）。
+4. 每个动作标注标准中文肌群（仅取：胸部 / 背部 / 腿臀 / 肩部 / 手臂 / 核心）及合理组间休息 restSeconds（大复合 120~180，中小肌群 60~90）。
+
+输出格式要求：
+只返回严格合法的 JSON 对象，结构如下：
+{
+  "programTitle": "周期分化课表总标题",
+  "periodizationNote": "一句话说明本套课表如何匹配你的弱项、周期与伤病/器械约束",
+  "days": [
+    {
+      "name": "Day 1 上肢推+核心强化",
+      "splitTag": "AI四分化",
+      "defaultDurationMinutes": 60,
+      "focusNote": "上胸与中束优先，末尾安排渐进负重腹肌",
+      "exercises": [
+        {
+          "name": "上斜哑铃卧推",
+          "muscleGroup": "胸部",
+          "defaultSets": 4,
+          "defaultWeightKg": 24,
+          "defaultReps": 10,
+          "restSeconds": 120
+        }
+      ]
+    }
+  ]
+}`;
+
+export async function generatePeriodizedSplitWithAi(
+  ai: AiConfig,
+  params: {
+    daysPerWeek: 2 | 3 | 4 | 5;
+    focusGoal: string;
+    sessionMinutes: number;
+    profile: UserProfile;
+    weeklyMuscleSummaryText: string;
+    historicalStrengthText: string;
+  }
+): Promise<AiWorkoutSplitPlanResult> {
+  const { profile } = params;
+  const phaseLine = profile.activePhase
+    ? `${profile.activePhase.title}（${profile.activePhase.type}，${profile.activePhase.durationWeeks}周）`
+    : `未设长期周期，当前目标：${GOAL_LABELS[profile.goalType]}`;
+
+  const mem = profile.coachMemory;
+  const memLines = [
+    `- 伤病禁忌：${mem?.injuries?.trim() || '无特殊伤病记录'}`,
+    `- 可用器械：${mem?.equipment?.trim() || '常规商业健身房全套器械'}`
+  ].join('\n');
+
+  const userPrompt = `请为我生成一套 ${params.daysPerWeek} 天/周、单次约 ${params.sessionMinutes} 分钟的周期分化力量课表：
+- 身体概况：${profile.gender === 'male' ? '男' : '女'}，${profile.age}岁，${profile.heightCm}cm，${profile.weightKg}kg
+- 当前周期阶段：${phaseLine}
+- 重点强化方向：${params.focusGoal.trim() || '自动补齐本周弱项肌群并均衡发展'}
+${memLines}
+- 本周 6 大肌群组数现状：${params.weeklyMuscleSummaryText}
+- 历史代表动作力量基准：${params.historicalStrengthText}
+
+请输出包含完整 ${params.daysPerWeek} 天的 JSON 课表。`;
+
+  const raw = await callAiModel(ai, {
+    systemPrompt: PERIODIZED_SPLIT_SYSTEM_PROMPT,
+    messages: [{ role: 'user', text: userPrompt }],
+    temperature: 0.45,
+    timeoutMs: 75_000
+  });
+
+  return parseAiWorkoutSplitPlanResult(raw);
+}
+
+const PHYSIQUE_ASSESSOR_SYSTEM_PROMPT = `你是一位专业、客观且富有鼓励精神的自然健美裁判与运动康复体态评估师。
+请结合用户提供的纯本地形体照片（单日多角度，或双日期 Before/After 同角度对比）以及客观软尺围度/美国海军体脂率/FFMI 数据，给出科学、友善、可执行的视觉体态诊断。
+
+评估准则：
+1. 绝不使用冒犯或焦虑制造语言；以自然健身审美与肌肉对称性为基准，客观分析皮下脂肪分布、腹肌/马甲线显露度（如上腹轮廓、腹白线、前锯肌、下腹脂肪厚度）、肩腰比（倒三角框架）与肌群平衡。
+2. 必须将视觉观感与用户的美国海军体脂率/腰围数据交叉校准，给出合理的 estimatedBodyFatRange（例如“约 13%~15%，与软尺海军体脂基本吻合”）。
+3. 如果是双日期 Before/After 对比模式，务必在 recompComparisonNote 中清晰指出前后在腰腹收紧度、肩背宽度、线条清晰度上的真实变化。
+4. 在 nextActionPlan 中给出 2~3 条可直接落地的训练与饮食建议（如“继续维持每日 400kcal 缺口 4~6 周解锁清晰下腹”、“每周增加 4~6 组哑铃侧平举改善肩腰比”）。
+
+输出格式要求：
+只返回严格合法的 JSON 对象，结构如下：
+{
+  "estimatedBodyFatRange": "约 13%~15%（与软尺海军体脂 14.2% 吻合）",
+  "abDefinitionStatus": "上腹四块轮廓初显，下腹仍有少量皮下脂肪覆盖，预计再减 2.5~3kg 纯脂可见清晰六块腹肌",
+  "recompComparisonNote": "仅双日期对比时填写：前后对比腰腹线条明显收紧，肩部圆润度提升",
+  "strengths": ["肩腰比框架良好", "手臂与背阔肌分离度不错"],
+  "weakPoints": ["三角肌中束宽度可继续强化", "上胸锁骨部饱满度偏弱"],
+  "nextActionPlan": [
+    "继续执行当前 0.5%~0.7%/周 刷脂速率，保证蛋白质 ≥ 2.0g/kg 保肌",
+    "每周安排 2 次渐进负重核心训练（悬垂举腿 + 绳索卷腹共 10~12 组）增强腹肌厚度"
+  ]
+}`;
+
+export async function assessPhysiqueWithAi(
+  ai: AiConfig,
+  params: {
+    mode: 'single' | 'compare';
+    gender: UserProfile['gender'];
+    heightCm: number;
+    activePhaseTitle?: string;
+    primaryDate: string;
+    primaryMetricsText: string;
+    compareDate?: string;
+    compareMetricsText?: string;
+    photos: CompressedMealPhoto[];
+    photoLabels: string[];
+  }
+): Promise<AiPhysiqueAssessmentResult> {
+  if (params.photos.length === 0) {
+    throw new Error('请至少上传一张本地形体照后再发起视觉评估');
+  }
+
+  const genderLabel = params.gender === 'male' ? '男' : '女';
+  const phaseText = params.activePhaseTitle ? `当前周期：${params.activePhaseTitle}` : '无特定周期';
+  const labelsDesc = params.photoLabels.map((lbl, i) => `图${i + 1}: ${lbl}`).join('；');
+
+  const userPrompt =
+    params.mode === 'compare' && params.compareDate
+      ? `请进行双日期 Before vs After 形体蜕变视觉评估：
+- 用户档案：${genderLabel}，身高 ${params.heightCm}cm，${phaseText}
+- 照片顺序：${labelsDesc}
+- 起点 (${params.primaryDate}) 围度数据：${params.primaryMetricsText}
+- 终点 (${params.compareDate}) 围度数据：${params.compareMetricsText || '暂无围度记录'}
+
+请重点对比前后变化并输出 JSON 评估报告。`
+      : `请进行单日体态、体脂视觉校准与肌群对称性评估：
+- 用户档案：${genderLabel}，身高 ${params.heightCm}cm，${phaseText}
+- 照片角度：${labelsDesc}
+- 当日 (${params.primaryDate}) 围度数据：${params.primaryMetricsText}
+
+请综合照片与围度数据输出 JSON 评估报告。`;
+
+  const raw = await callAiModel(ai, {
+    systemPrompt: PHYSIQUE_ASSESSOR_SYSTEM_PROMPT,
+    messages: [{ role: 'user', text: userPrompt, photos: params.photos }],
+    hasPhoto: true,
+    temperature: 0.35,
+    timeoutMs: 75_000
+  });
+
+  return parseAiPhysiqueAssessmentResult(raw);
+}
+
+const UNIVERSAL_QUICK_LOG_SYSTEM_PROMPT = `你是 CaliFit「热量账本」的万能一句话多维打卡解析引擎。
+用户会用一句自然的中文同时描述今天的饮食、力量或有氧运动、饮水量、体重中的任意一项或多项。请你精准拆解为结构化 JSON，方便用户一键全部写入账本。
+
+精准拆解规则：
+1. 饮食 meals（数组，没提到则 []）：
+   - 按句子里提到的餐次（早/午/晚/加餐）确定 mealType（'breakfast' | 'lunch' | 'dinner' | 'snack'），未提则按当前时间 currentHour 合理推断。
+   - 严格区分生重/熟重并计入常见中式烹调用油与钠/钾含量（1g盐 ≈ 393mg钠），在 items 列出拆解明细。
+2. 运动 workouts（数组，没提到则 []）：
+   - 力量训练 category 为 'strength'，把“80kg 4x8”展开为 4 个 sets 对象，标明中文 muscleGroup 和合理 durationMinutes、metValue（约 4.5~6.0）。
+   - 有氧训练 category 为 'cardio'，exercises 为 []，标明合理 durationMinutes 与 metValue（跑步机爬坡约 6.0，慢跑约 8.0，快走约 4.3）。
+3. 饮水 waterDeltaMl（正整数毫升，没提到填 0；“1瓶水/两杯水”按 500ml 估算）。
+4. 体重 weightKg（公斤数字，没提到则省略该字段；若用户说“148斤”务必除以 2 换算为 74 kg！）。
+
+输出格式要求：
+只返回严格合法的 JSON 对象，结构如下：
+{
+  "summaryNote": "识别到1顿午餐、1次力量训练、500ml饮水与体重73.6kg",
+  "meals": [
+    {
+      "mealType": "lunch",
+      "timingTag": "regular",
+      "title": "少油青椒鸡胸配米饭",
+      "portionNote": "180g生鸡胸+150g熟米饭+5g油",
+      "calories": 430,
+      "proteinG": 45.2,
+      "carbsG": 46.5,
+      "fatG": 7.8,
+      "fiberG": 2.4,
+      "sodiumMg": 480,
+      "potassiumMg": 760,
+      "items": []
+    }
+  ],
+  "workouts": [
+    {
+      "category": "strength",
+      "title": "平板卧推力量训练",
+      "durationMinutes": 35,
+      "metValue": 4.8,
+      "exercises": [
+        {
+          "name": "平板杠铃卧推",
+          "muscleGroup": "胸部",
+          "sets": [
+            { "weightKg": 80, "reps": 8 },
+            { "weightKg": 80, "reps": 8 }
+          ]
+        }
+      ]
+    }
+  ],
+  "waterDeltaMl": 500,
+  "weightKg": 73.6
+}`;
+
+export async function parseUniversalQuickLogWithAi(
+  ai: AiConfig,
+  params: {
+    text: string;
+    currentHour: number;
+    weightKg: number;
+  }
+): Promise<AiQuickLogBundle> {
+  const input = params.text.trim();
+  if (!input) {
+    throw new Error('请输入一句话打卡内容，如“午饭吃了180g鸡胸和一碗米饭，喝水500ml”');
+  }
+
+  const userPrompt = `当前本地时间：${params.currentHour}:00｜用户参考体重：${params.weightKg}kg
+用户一句话打卡：${input}
+
+请解析出所有饮食、运动、饮水与体重记录并返回 JSON。`;
+
+  const raw = await callAiModel(ai, {
+    systemPrompt: UNIVERSAL_QUICK_LOG_SYSTEM_PROMPT,
+    messages: [{ role: 'user', text: userPrompt }],
+    temperature: 0.2
+  });
+
+  return parseAiQuickLogBundle(raw);
+}
+
+export async function generateDailyBriefingStream(
+  ai: AiConfig,
+  params: {
+    mode: 'pre_workout' | 'evening_wrap';
+    currentHour: number;
+    athleteSnapshot: string;
+    onPreviewDelta?: (text: string) => void;
+  }
+): Promise<string> {
+  const isPreWorkout = params.mode === 'pre_workout';
+  const systemPrompt = isPreWorkout
+    ? `你是 CaliFit「热量账本」的赛前/练前战备官。请根据用户的实时运动员状态快照和当前时间，输出一份极度精炼、可直接执行的「⚡ 练前战备简报」（160~260字，分 3~4 条要点）：
+1. 练前充能与泵感配给：结合今日已吃碳水/钠/水，给出练前 45~60 分钟具体该补什么快碳、是否需补 0.5~1g 食盐（200~400mg 钠）与 400ml 水。
+2. 咖啡因与恢复决策：严格对照当前时间（${params.currentHour}:00）与 16:00 睡眠红线（若已超过 16:00 提醒停用咖啡因以免影响深睡；若睡眠 <6.5h 或体感疲劳，建议今天切换主动减载 Deload）。
+3. 今日训练优先级：直接点名本周组数滞后的 1~2 个肌群与核心动作目标重量（严格避开长期记忆里的伤病禁忌）。
+不要输出任何 JSON 代码块。`
+    : `你是 CaliFit「热量账本」的晚间营养收口官。请根据用户的实时运动员状态快照和当前时间，输出一份极度精炼、可直接执行的「🌙 晚间营养收口简报」（160~260字，分 3~4 条要点）：
+1. 今日账本审计：一句话点出剩余热量、蛋白质缺口、4 餐亮氨酸合成脉冲触发数、膳食纤维与钠钾平衡状况。
+2. 晚间精准收口食谱：给出 1~2 个具体中式家常/便利店食物搭配及精确克数，完美填平蛋白/钾缺口且不超热量与钠上限（严格遵守长期记忆忌口）。
+3. 夜间恢复与明日节奏：结合当前周期进度与今日消耗，给出一句高质量睡眠/明日补水提醒。
+不要输出任何 JSON 代码块。`;
+
+  const userPrompt = `当前本地时间：${params.currentHour}:00\n\n${params.athleteSnapshot}\n\n请立即生成简报。`;
+
+  return streamAiModel(
+    ai,
+    {
+      systemPrompt,
+      messages: [{ role: 'user', text: userPrompt }],
+      temperature: 0.5
+    },
+    (accumulated) => {
+      params.onPreviewDelta?.(accumulated);
+    }
+  );
 }

@@ -130,6 +130,94 @@ export const AiStrengthResultSchema = z.object({
 
 export type AiStrengthResult = z.infer<typeof AiStrengthResultSchema>;
 
+export const AiSplitTemplateDaySchema = z.object({
+  name: z.string().min(1),
+  splitTag: z.string().min(1).default('AI周期课表'),
+  defaultDurationMinutes: z.coerce.number().int().min(20).max(180).default(55),
+  focusNote: z.string().default('注重动作控制与渐进超负荷'),
+  exercises: z
+    .array(
+      z.object({
+        name: z.string().min(1),
+        muscleGroup: z.string().optional(),
+        defaultSets: z.coerce.number().int().min(1).max(10).default(4),
+        defaultWeightKg: num.default(0),
+        defaultReps: z.coerce.number().int().min(1).max(100).default(10),
+        restSeconds: z.coerce.number().int().min(15).max(300).optional()
+      })
+    )
+    .min(1)
+});
+
+export type AiSplitTemplateDay = z.infer<typeof AiSplitTemplateDaySchema>;
+
+export const AiWorkoutSplitPlanResultSchema = z.object({
+  programTitle: z.string().min(1).default('AI 弱项强化周期分化课表'),
+  periodizationNote: z.string().default('结合你当前周期目标与历史力量基准定制'),
+  days: z.array(AiSplitTemplateDaySchema).min(1)
+});
+
+export type AiWorkoutSplitPlanResult = z.infer<typeof AiWorkoutSplitPlanResultSchema>;
+
+export const AiPhysiqueAssessmentResultSchema = z.object({
+  estimatedBodyFatRange: z.string().min(1),
+  abDefinitionStatus: z.string().min(1),
+  recompComparisonNote: z.string().optional(),
+  strengths: z.array(z.string().min(1)).default([]),
+  weakPoints: z.array(z.string().min(1)).default([]),
+  nextActionPlan: z.array(z.string().min(1)).min(1)
+});
+
+export type AiPhysiqueAssessmentResult = z.infer<typeof AiPhysiqueAssessmentResultSchema>;
+
+export const AiQuickLogMealEntrySchema = z.object({
+  mealType: z.enum(['breakfast', 'lunch', 'dinner', 'snack']).catch('lunch'),
+  timingTag: WorkoutTimingTagSchema.default('regular'),
+  title: z.string().min(1),
+  portionNote: z.string().default('1份'),
+  calories: num,
+  proteinG: num,
+  carbsG: num,
+  fatG: num,
+  fiberG: num.default(0),
+  sodiumMg: num.default(0),
+  potassiumMg: num.default(0),
+  items: z.array(AiMealSubItemSchema).default([])
+});
+
+export const AiQuickLogWorkoutEntrySchema = z.object({
+  category: z.enum(['cardio', 'strength']).catch('cardio'),
+  title: z.string().min(1),
+  durationMinutes: z.coerce.number().int().min(1).max(360).default(35),
+  metValue: z.coerce.number().min(2).max(16).default(4.8),
+  exercises: z
+    .array(
+      z.object({
+        name: z.string().min(1),
+        muscleGroup: z.string().optional(),
+        sets: z
+          .array(
+            z.object({
+              weightKg: num.default(0),
+              reps: z.coerce.number().int().positive().default(10)
+            })
+          )
+          .default([])
+      })
+    )
+    .default([])
+});
+
+export const AiQuickLogBundleSchema = z.object({
+  summaryNote: z.string().default('已为你识别以下打卡记录'),
+  meals: z.array(AiQuickLogMealEntrySchema).default([]),
+  workouts: z.array(AiQuickLogWorkoutEntrySchema).default([]),
+  waterDeltaMl: z.coerce.number().int().min(0).max(10000).default(0),
+  weightKg: z.coerce.number().min(20).max(300).optional().catch(undefined)
+});
+
+export type AiQuickLogBundle = z.infer<typeof AiQuickLogBundleSchema>;
+
 const SuggestedGoalsSchema = z.object({
   bmr: num,
   baseTdee: num,
@@ -256,6 +344,30 @@ export function parseAiMenuSniperResult(rawText: string): AiMenuSniperResult {
 export function parseAiStrengthResult(rawText: string): AiStrengthResult {
   const obj = extractJsonObject(rawText);
   return AiStrengthResultSchema.parse(obj);
+}
+
+export function parseAiWorkoutSplitPlanResult(rawText: string): AiWorkoutSplitPlanResult {
+  const obj = extractJsonObject(rawText);
+  return AiWorkoutSplitPlanResultSchema.parse(obj);
+}
+
+export function parseAiPhysiqueAssessmentResult(rawText: string): AiPhysiqueAssessmentResult {
+  const obj = extractJsonObject(rawText);
+  return AiPhysiqueAssessmentResultSchema.parse(obj);
+}
+
+export function parseAiQuickLogBundle(rawText: string): AiQuickLogBundle {
+  const obj = extractJsonObject(rawText);
+  const parsed = AiQuickLogBundleSchema.parse(obj);
+  const hasAny =
+    parsed.meals.length > 0 ||
+    parsed.workouts.length > 0 ||
+    parsed.waterDeltaMl > 0 ||
+    parsed.weightKg !== undefined;
+  if (!hasAny) {
+    throw new Error('未能从这句话中识别出饮食、运动、饮水或体重记录，请补充更具体的内容');
+  }
+  return parsed;
 }
 
 function extractFencedAction<S extends z.ZodTypeAny>(

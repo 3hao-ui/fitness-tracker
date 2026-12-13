@@ -19,10 +19,12 @@ import {
 } from '../../domain/bodyComposition';
 import type { BodyMeasurementLog, PhysiquePose, UserProfile } from '../../types/models';
 import { formatShortDate } from '../../utils/date';
+import { PhysiqueAiAssessorPanel } from './PhysiqueAiAssessorPanel';
 
 export interface BodyCompositionCardProps {
   selectedDate: string;
   profile: UserProfile;
+  onOpenSettings?: () => void;
 }
 
 type BodyCompSubTab = 'measurements' | 'photos';
@@ -41,7 +43,8 @@ function parseOptionalPositive(raw: string): number | undefined {
 
 export function BodyCompositionCard({
   selectedDate,
-  profile
+  profile,
+  onOpenSettings
 }: BodyCompositionCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [subTab, setSubTab] = useState<BodyCompSubTab>('measurements');
@@ -162,6 +165,13 @@ export function BodyCompositionCard({
       ).length,
     [allMeasurements]
   );
+
+  const latestPhotoEntry = useMemo(() => {
+    const withPhotos = allMeasurements.filter(
+      (m) => m.localPhotos && Object.keys(m.localPhotos).length > 0
+    );
+    return withPhotos.length > 0 ? withPhotos[withPhotos.length - 1] : undefined;
+  }, [allMeasurements]);
 
   const handleSaveMeasurements = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -754,6 +764,18 @@ export function BodyCompositionCard({
                   </div>
                 )}
               </div>
+
+              {/* AI Batch 2 Upgrade 6: Opt-In P2P Private AI Visual Physique Assessor */}
+              <PhysiqueAiAssessorPanel
+                selectedDate={selectedDate}
+                profile={profile}
+                todayMeasurement={todayMeasurement}
+                latestPhotoEntry={latestPhotoEntry}
+                leftEntry={leftEntry}
+                rightEntry={rightEntry}
+                comparePose={comparePose}
+                onOpenSettings={onOpenSettings}
+              />
             </div>
           )}
         </div>
