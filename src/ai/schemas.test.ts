@@ -19,6 +19,7 @@ describe('AI JSON extraction and Zod validation', () => {
     expect(meal.carbsG).toBe(14);
     expect(meal.fatG).toBe(21);
     expect(meal.sodiumMg).toBe(0);
+    expect(meal.potassiumMg).toBe(0);
     expect(meal.items).toHaveLength(1);
     expect(meal.items[0]).toEqual({
       name: '鸡蛋2个',
@@ -27,7 +28,8 @@ describe('AI JSON extraction and Zod validation', () => {
       proteinG: 13.6,
       carbsG: 1.2,
       fatG: 10.6,
-      sodiumMg: 0
+      sodiumMg: 0,
+      potassiumMg: 0
     });
   });
 
@@ -40,6 +42,7 @@ describe('AI JSON extraction and Zod validation', () => {
       carbsG: 0,
       fatG: 8.8,
       sodiumMg: '523',
+      potassiumMg: '660',
       items: [
         {
           name: '鸡胸肉(生重)',
@@ -48,7 +51,8 @@ describe('AI JSON extraction and Zod validation', () => {
           proteinG: 46.2,
           carbsG: 0,
           fatG: 3.8,
-          sodiumMg: 130
+          sodiumMg: 130,
+          potassiumMg: 660
         },
         {
           name: '食盐',
@@ -57,7 +61,8 @@ describe('AI JSON extraction and Zod validation', () => {
           proteinG: 0,
           carbsG: 0,
           fatG: 0,
-          sodiumMg: 393
+          sodiumMg: 393,
+          potassiumMg: 0
         },
         {
           name: '特级初榨橄榄油',
@@ -66,17 +71,22 @@ describe('AI JSON extraction and Zod validation', () => {
           proteinG: 0,
           carbsG: 0,
           fatG: 5,
-          sodiumMg: 0
+          sodiumMg: 0,
+          potassiumMg: 0
         }
       ]
     });
 
     const meal = parseAiMealResult(raw);
     expect(meal.sodiumMg).toBe(523);
+    expect(meal.potassiumMg).toBe(660);
     expect(meal.items).toHaveLength(3);
     expect(meal.items[0].sodiumMg).toBe(130);
+    expect(meal.items[0].potassiumMg).toBe(660);
     expect(meal.items[1].sodiumMg).toBe(393);
+    expect(meal.items[1].potassiumMg).toBe(0);
     expect(meal.items[2].sodiumMg).toBe(0);
+    expect(meal.items[2].potassiumMg).toBe(0);
   });
 
   it('parses natural language strength training output into structured sets', () => {
@@ -161,6 +171,7 @@ describe('AI JSON extraction and Zod validation', () => {
   "carbsG": 58.7,
   "fatG": 3.9,
   "sodiumMg": 310,
+  "potassiumMg": 846,
   "items": [
     {
       "name": "罗非鱼柳(生重)",
@@ -169,7 +180,8 @@ describe('AI JSON extraction and Zod validation', () => {
       "proteinG": 40.2,
       "carbsG": 0,
       "fatG": 3.4,
-      "sodiumMg": 104
+      "sodiumMg": 104,
+      "potassiumMg": 604
     }
   ]
 }
@@ -181,7 +193,9 @@ describe('AI JSON extraction and Zod validation', () => {
     expect(recipe.timingTag).toBe('post_workout');
     expect(recipe.calories).toBe(468);
     expect(recipe.sodiumMg).toBe(310);
+    expect(recipe.potassiumMg).toBe(846);
     expect(recipe.items).toHaveLength(1);
+    expect(recipe.items[0].potassiumMg).toBe(604);
 
     // Invalid timingTag gracefully falls back to 'regular'
     const fallback = parseAiCustomRecipeResult(
@@ -197,5 +211,6 @@ describe('AI JSON extraction and Zod validation', () => {
     expect(fallback.timingTag).toBe('regular');
     expect(fallback.steps).toEqual([]);
     expect(fallback.sodiumMg).toBe(0);
+    expect(fallback.potassiumMg).toBe(0);
   });
 });

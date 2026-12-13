@@ -74,6 +74,10 @@ describe('Smart Gap-Scaled Recipe Engine (Home-Style + IFBB Pro)', () => {
 
     expect(bigTilapia.proteinG).toBeGreaterThan(smallTilapia.proteinG);
     expect(bigTilapia.carbsG).toBeGreaterThan(smallTilapia.carbsG);
+    expect(bigTilapia.potassiumMg).toBeGreaterThan(smallTilapia.potassiumMg);
+    expect(bigTilapia.potassiumMg).toBeGreaterThan(0);
+    expect(bigTilapia.items.every((item) => typeof item.potassiumMg === 'number')).toBe(true);
+    expect(bigTilapia.items.some((item) => (item.potassiumMg ?? 0) > 0)).toBe(true);
     expect(bigTilapia.isGapScaled).toBe(true);
     expect(bigTilapia.sodiumTrimmed).toBe(false);
 

@@ -37,6 +37,7 @@ export interface PresetFoodItem {
   carbsPer100g: number;
   fatPer100g: number;
   sodiumPer100g: number;
+  potassiumPer100g: number;
 }
 
 export interface ScaledFoodMacros {
@@ -45,6 +46,7 @@ export interface ScaledFoodMacros {
   carbsG: number;
   fatG: number;
   sodiumMg: number;
+  potassiumMg: number;
 }
 
 export const PRESET_FOODS: PresetFoodItem[] = [
@@ -62,7 +64,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 23.1,
     carbsPer100g: 0.0,
     fatPer100g: 1.9,
-    sodiumPer100g: 65
+    sodiumPer100g: 65,
+    potassiumPer100g: 330
   },
   {
     id: 'raw-chicken-tenderloin',
@@ -76,7 +79,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 22.8,
     carbsPer100g: 0.0,
     fatPer100g: 1.3,
-    sodiumPer100g: 62
+    sodiumPer100g: 62,
+    potassiumPer100g: 330
   },
   {
     id: 'raw-skinless-chicken-thigh',
@@ -90,7 +94,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 19.7,
     carbsPer100g: 0.0,
     fatPer100g: 4.1,
-    sodiumPer100g: 82
+    sodiumPer100g: 82,
+    potassiumPer100g: 242
   },
   {
     id: 'raw-lean-beef',
@@ -104,7 +109,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 20.2,
     carbsPer100g: 0.9,
     fatPer100g: 2.3,
-    sodiumPer100g: 55
+    sodiumPer100g: 55,
+    potassiumPer100g: 318
   },
   {
     id: 'raw-beef-shank',
@@ -118,7 +124,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 20.5,
     carbsPer100g: 0.8,
     fatPer100g: 2.8,
-    sodiumPer100g: 58
+    sodiumPer100g: 58,
+    potassiumPer100g: 320
   },
   {
     id: 'raw-beef-tenderloin',
@@ -132,7 +139,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 21.0,
     carbsPer100g: 0.5,
     fatPer100g: 3.5,
-    sodiumPer100g: 54
+    sodiumPer100g: 54,
+    potassiumPer100g: 325
   },
   {
     id: 'raw-beef-sirloin',
@@ -146,7 +154,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 20.3,
     carbsPer100g: 0.2,
     fatPer100g: 8.1,
-    sodiumPer100g: 56
+    sodiumPer100g: 56,
+    potassiumPer100g: 315
   },
   {
     id: 'raw-pork-tenderloin',
@@ -160,7 +169,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 21.0,
     carbsPer100g: 0.5,
     fatPer100g: 3.5,
-    sodiumPer100g: 52
+    sodiumPer100g: 52,
+    potassiumPer100g: 360
   },
   {
     id: 'raw-lean-pork',
@@ -174,7 +184,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 20.3,
     carbsPer100g: 1.2,
     fatPer100g: 6.2,
-    sodiumPer100g: 58
+    sodiumPer100g: 58,
+    potassiumPer100g: 330
   },
   {
     id: 'raw-lean-lamb',
@@ -188,7 +199,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 20.5,
     carbsPer100g: 0.5,
     fatPer100g: 3.9,
-    sodiumPer100g: 68
+    sodiumPer100g: 68,
+    potassiumPer100g: 310
   },
   {
     id: 'raw-salmon',
@@ -202,7 +214,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 20.0,
     carbsPer100g: 0.0,
     fatPer100g: 11.2,
-    sodiumPer100g: 59
+    sodiumPer100g: 59,
+    potassiumPer100g: 363
   },
   {
     id: 'raw-basa-fillet',
@@ -216,7 +229,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 15.8,
     carbsPer100g: 0.3,
     fatPer100g: 1.6,
-    sodiumPer100g: 75
+    sodiumPer100g: 75,
+    potassiumPer100g: 240
   },
   {
     id: 'raw-cod',
@@ -230,7 +244,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 17.8,
     carbsPer100g: 0.0,
     fatPer100g: 0.7,
-    sodiumPer100g: 68
+    sodiumPer100g: 68,
+    potassiumPer100g: 413
   },
   {
     id: 'raw-shrimp',
@@ -244,7 +259,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 18.6,
     carbsPer100g: 0.8,
     fatPer100g: 0.8,
-    sodiumPer100g: 135
+    sodiumPer100g: 135,
+    potassiumPer100g: 259
   },
   {
     id: 'raw-whole-egg',
@@ -258,7 +274,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 12.6,
     carbsPer100g: 0.7,
     fatPer100g: 9.5,
-    sodiumPer100g: 142
+    sodiumPer100g: 142,
+    potassiumPer100g: 138
   },
   {
     id: 'raw-egg-white',
@@ -272,7 +289,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 10.9,
     carbsPer100g: 0.7,
     fatPer100g: 0.2,
-    sodiumPer100g: 166
+    sodiumPer100g: 166,
+    potassiumPer100g: 163
   },
   {
     id: 'raw-tilapia',
@@ -286,7 +304,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 20.1,
     carbsPer100g: 0,
     fatPer100g: 1.7,
-    sodiumPer100g: 52
+    sodiumPer100g: 52,
+    potassiumPer100g: 302
   },
   {
     id: 'raw-extra-lean-ground-beef',
@@ -300,7 +319,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 21.4,
     carbsPer100g: 0,
     fatPer100g: 5.0,
-    sodiumPer100g: 66
+    sodiumPer100g: 66,
+    potassiumPer100g: 322
   },
   {
     id: 'raw-turkey-breast',
@@ -314,7 +334,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 24.0,
     carbsPer100g: 0,
     fatPer100g: 1.2,
-    sodiumPer100g: 55
+    sodiumPer100g: 55,
+    potassiumPer100g: 293
   },
 
   // --- 生重碳水/薯类 (16) ---
@@ -330,7 +351,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 7.9,
     carbsPer100g: 77.2,
     fatPer100g: 0.6,
-    sodiumPer100g: 2
+    sodiumPer100g: 2,
+    potassiumPer100g: 115
   },
   {
     id: 'raw-cream-of-rice',
@@ -344,7 +366,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 6.8,
     carbsPer100g: 82.0,
     fatPer100g: 0.8,
-    sodiumPer100g: 8
+    sodiumPer100g: 8,
+    potassiumPer100g: 76
   },
   {
     id: 'raw-brown-rice',
@@ -358,7 +381,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 7.7,
     carbsPer100g: 74.5,
     fatPer100g: 2.7,
-    sodiumPer100g: 5
+    sodiumPer100g: 5,
+    potassiumPer100g: 223
   },
   {
     id: 'raw-black-rice',
@@ -372,7 +396,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 9.4,
     carbsPer100g: 72.2,
     fatPer100g: 2.5,
-    sodiumPer100g: 7
+    sodiumPer100g: 7,
+    potassiumPer100g: 256
   },
   {
     id: 'raw-rolled-oats',
@@ -386,7 +411,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 13.7,
     carbsPer100g: 66.9,
     fatPer100g: 6.7,
-    sodiumPer100g: 4
+    sodiumPer100g: 4,
+    potassiumPer100g: 360
   },
   {
     id: 'raw-wheat-flour',
@@ -400,7 +426,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 11.2,
     carbsPer100g: 73.6,
     fatPer100g: 1.5,
-    sodiumPer100g: 3
+    sodiumPer100g: 3,
+    potassiumPer100g: 107
   },
   {
     id: 'raw-quinoa',
@@ -414,7 +441,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 14.1,
     carbsPer100g: 64.2,
     fatPer100g: 6.1,
-    sodiumPer100g: 5
+    sodiumPer100g: 5,
+    potassiumPer100g: 563
   },
   {
     id: 'raw-dry-noodles',
@@ -428,7 +456,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 10.5,
     carbsPer100g: 74.5,
     fatPer100g: 1.2,
-    sodiumPer100g: 180
+    sodiumPer100g: 180,
+    potassiumPer100g: 130
   },
   {
     id: 'raw-dry-buckwheat-noodles',
@@ -442,7 +471,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 12.2,
     carbsPer100g: 70.5,
     fatPer100g: 1.8,
-    sodiumPer100g: 150
+    sodiumPer100g: 150,
+    potassiumPer100g: 275
   },
   {
     id: 'raw-dry-pasta',
@@ -456,7 +486,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 12.5,
     carbsPer100g: 72.0,
     fatPer100g: 1.5,
-    sodiumPer100g: 6
+    sodiumPer100g: 6,
+    potassiumPer100g: 223
   },
   {
     id: 'raw-dry-rice-noodles',
@@ -470,7 +501,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 6.5,
     carbsPer100g: 81.2,
     fatPer100g: 0.6,
-    sodiumPer100g: 12
+    sodiumPer100g: 12,
+    potassiumPer100g: 48
   },
   {
     id: 'raw-sweet-potato',
@@ -484,7 +516,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.6,
     carbsPer100g: 20.1,
     fatPer100g: 0.1,
-    sodiumPer100g: 36
+    sodiumPer100g: 36,
+    potassiumPer100g: 337
   },
   {
     id: 'raw-purple-potato',
@@ -498,7 +531,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.8,
     carbsPer100g: 18.8,
     fatPer100g: 0.2,
-    sodiumPer100g: 30
+    sodiumPer100g: 30,
+    potassiumPer100g: 330
   },
   {
     id: 'raw-potato',
@@ -512,7 +546,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.0,
     carbsPer100g: 17.2,
     fatPer100g: 0.1,
-    sodiumPer100g: 6
+    sodiumPer100g: 6,
+    potassiumPer100g: 421
   },
   {
     id: 'raw-yam',
@@ -526,7 +561,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.9,
     carbsPer100g: 12.4,
     fatPer100g: 0.2,
-    sodiumPer100g: 18
+    sodiumPer100g: 18,
+    potassiumPer100g: 310
   },
   {
     id: 'raw-sweet-corn',
@@ -540,7 +576,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 3.3,
     carbsPer100g: 18.7,
     fatPer100g: 1.2,
-    sodiumPer100g: 15
+    sodiumPer100g: 15,
+    potassiumPer100g: 270
   },
 
   // --- 生重备赛蔬菜 (15) ---
@@ -556,7 +593,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.8,
     carbsPer100g: 6.6,
     fatPer100g: 0.4,
-    sodiumPer100g: 33
+    sodiumPer100g: 33,
+    potassiumPer100g: 316
   },
   {
     id: 'raw-asparagus',
@@ -570,7 +608,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.2,
     carbsPer100g: 3.9,
     fatPer100g: 0.1,
-    sodiumPer100g: 2
+    sodiumPer100g: 2,
+    potassiumPer100g: 202
   },
   {
     id: 'raw-spinach',
@@ -584,7 +623,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.9,
     carbsPer100g: 3.6,
     fatPer100g: 0.4,
-    sodiumPer100g: 79
+    sodiumPer100g: 79,
+    potassiumPer100g: 558
   },
   {
     id: 'raw-button-mushroom',
@@ -598,7 +638,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 3.1,
     carbsPer100g: 3.3,
     fatPer100g: 0.3,
-    sodiumPer100g: 5
+    sodiumPer100g: 5,
+    potassiumPer100g: 318
   },
   {
     id: 'raw-bell-pepper',
@@ -612,7 +653,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.0,
     carbsPer100g: 5.8,
     fatPer100g: 0.2,
-    sodiumPer100g: 3
+    sodiumPer100g: 3,
+    potassiumPer100g: 211
   },
   {
     id: 'raw-cucumber',
@@ -626,7 +668,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.7,
     carbsPer100g: 3.6,
     fatPer100g: 0.1,
-    sodiumPer100g: 2
+    sodiumPer100g: 2,
+    potassiumPer100g: 147
   },
   {
     id: 'raw-lettuce',
@@ -640,7 +683,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.4,
     carbsPer100g: 2.9,
     fatPer100g: 0.2,
-    sodiumPer100g: 28
+    sodiumPer100g: 28,
+    potassiumPer100g: 194
   },
   {
     id: 'raw-tomato',
@@ -654,7 +698,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.9,
     carbsPer100g: 3.9,
     fatPer100g: 0.2,
-    sodiumPer100g: 5
+    sodiumPer100g: 5,
+    potassiumPer100g: 237
   },
   {
     id: 'raw-carrot',
@@ -668,7 +713,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.9,
     carbsPer100g: 9.6,
     fatPer100g: 0.2,
-    sodiumPer100g: 69
+    sodiumPer100g: 69,
+    potassiumPer100g: 320
   },
   {
     id: 'raw-napa-cabbage',
@@ -682,7 +728,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.5,
     carbsPer100g: 3.2,
     fatPer100g: 0.2,
-    sodiumPer100g: 58
+    sodiumPer100g: 58,
+    potassiumPer100g: 238
   },
   {
     id: 'raw-celery',
@@ -696,7 +743,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.7,
     carbsPer100g: 3.0,
     fatPer100g: 0.2,
-    sodiumPer100g: 80
+    sodiumPer100g: 80,
+    potassiumPer100g: 260
   },
   {
     id: 'raw-enoki-mushroom',
@@ -710,7 +758,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.7,
     carbsPer100g: 7.8,
     fatPer100g: 0.3,
-    sodiumPer100g: 3
+    sodiumPer100g: 3,
+    potassiumPer100g: 359
   },
   {
     id: 'raw-shiitake-mushroom',
@@ -724,7 +773,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.2,
     carbsPer100g: 6.8,
     fatPer100g: 0.5,
-    sodiumPer100g: 9
+    sodiumPer100g: 9,
+    potassiumPer100g: 304
   },
   {
     id: 'raw-pumpkin',
@@ -738,7 +788,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.0,
     carbsPer100g: 6.5,
     fatPer100g: 0.1,
-    sodiumPer100g: 1
+    sodiumPer100g: 1,
+    potassiumPer100g: 340
   },
   {
     id: 'raw-cabbage',
@@ -752,7 +803,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.3,
     carbsPer100g: 5.8,
     fatPer100g: 0.1,
-    sodiumPer100g: 18
+    sodiumPer100g: 18,
+    potassiumPer100g: 170
   },
 
   // ===================== 油盐酱料 (29) =====================
@@ -768,7 +820,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.0,
     carbsPer100g: 0.0,
     fatPer100g: 0.0,
-    sodiumPer100g: 39300
+    sodiumPer100g: 39300,
+    potassiumPer100g: 0
   },
   {
     id: 'cond-low-sodium-salt',
@@ -782,7 +835,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.0,
     carbsPer100g: 0.0,
     fatPer100g: 0.0,
-    sodiumPer100g: 26000
+    sodiumPer100g: 26000,
+    potassiumPer100g: 13000
   },
   {
     id: 'cond-sea-salt',
@@ -796,7 +850,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.0,
     carbsPer100g: 0.0,
     fatPer100g: 0.0,
-    sodiumPer100g: 38000
+    sodiumPer100g: 38000,
+    potassiumPer100g: 8
   },
   {
     id: 'cond-msg',
@@ -810,7 +865,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 40.0,
     carbsPer100g: 0.0,
     fatPer100g: 0.0,
-    sodiumPer100g: 12300
+    sodiumPer100g: 12300,
+    potassiumPer100g: 0
   },
   {
     id: 'cond-chicken-bouillon',
@@ -824,7 +880,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 14.5,
     carbsPer100g: 31.0,
     fatPer100g: 1.2,
-    sodiumPer100g: 19600
+    sodiumPer100g: 19600,
+    potassiumPer100g: 60
   },
   {
     id: 'cond-olive-oil',
@@ -838,7 +895,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.0,
     carbsPer100g: 0.0,
     fatPer100g: 99.9,
-    sodiumPer100g: 0
+    sodiumPer100g: 0,
+    potassiumPer100g: 0
   },
   {
     id: 'cond-olive-oil-spray',
@@ -852,7 +910,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.0,
     carbsPer100g: 0.0,
     fatPer100g: 99.9,
-    sodiumPer100g: 0
+    sodiumPer100g: 0,
+    potassiumPer100g: 0
   },
   {
     id: 'cond-cooking-oil',
@@ -866,7 +925,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.0,
     carbsPer100g: 0.0,
     fatPer100g: 99.9,
-    sodiumPer100g: 0
+    sodiumPer100g: 0,
+    potassiumPer100g: 0
   },
   {
     id: 'cond-camellia-flax-oil',
@@ -880,7 +940,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.0,
     carbsPer100g: 0.0,
     fatPer100g: 99.9,
-    sodiumPer100g: 0
+    sodiumPer100g: 0,
+    potassiumPer100g: 0
   },
   {
     id: 'cond-coconut-mct-oil',
@@ -894,7 +955,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.0,
     carbsPer100g: 0.0,
     fatPer100g: 99.9,
-    sodiumPer100g: 0
+    sodiumPer100g: 0,
+    potassiumPer100g: 0
   },
   {
     id: 'cond-unsalted-butter',
@@ -908,7 +970,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.9,
     carbsPer100g: 0.1,
     fatPer100g: 81.1,
-    sodiumPer100g: 11
+    sodiumPer100g: 11,
+    potassiumPer100g: 24
   },
   {
     id: 'cond-sesame-oil',
@@ -922,7 +985,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.0,
     carbsPer100g: 0.0,
     fatPer100g: 99.7,
-    sodiumPer100g: 0
+    sodiumPer100g: 0,
+    potassiumPer100g: 0
   },
   {
     id: 'cond-light-soy-sauce',
@@ -936,7 +1000,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 5.6,
     carbsPer100g: 8.0,
     fatPer100g: 0.1,
-    sodiumPer100g: 6200
+    sodiumPer100g: 6200,
+    potassiumPer100g: 435
   },
   {
     id: 'cond-low-sodium-soy-sauce',
@@ -950,7 +1015,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 5.8,
     carbsPer100g: 7.2,
     fatPer100g: 0.1,
-    sodiumPer100g: 3800
+    sodiumPer100g: 3800,
+    potassiumPer100g: 360
   },
   {
     id: 'cond-dark-soy-sauce',
@@ -964,7 +1030,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 4.8,
     carbsPer100g: 10.5,
     fatPer100g: 0.1,
-    sodiumPer100g: 5800
+    sodiumPer100g: 5800,
+    potassiumPer100g: 340
   },
   {
     id: 'cond-oyster-sauce',
@@ -978,7 +1045,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.5,
     carbsPer100g: 11.5,
     fatPer100g: 0.3,
-    sodiumPer100g: 4300
+    sodiumPer100g: 4300,
+    potassiumPer100g: 210
   },
   {
     id: 'cond-vinegar',
@@ -992,7 +1060,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.5,
     carbsPer100g: 4.5,
     fatPer100g: 0.0,
-    sodiumPer100g: 180
+    sodiumPer100g: 180,
+    potassiumPer100g: 140
   },
   {
     id: 'cond-cooking-wine',
@@ -1006,7 +1075,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.5,
     carbsPer100g: 3.0,
     fatPer100g: 0.0,
-    sodiumPer100g: 120
+    sodiumPer100g: 120,
+    potassiumPer100g: 45
   },
   {
     id: 'cond-zero-cal-sweetener',
@@ -1020,7 +1090,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.0,
     carbsPer100g: 0.0,
     fatPer100g: 0.0,
-    sodiumPer100g: 0
+    sodiumPer100g: 0,
+    potassiumPer100g: 0
   },
   {
     id: 'cond-white-sugar',
@@ -1034,7 +1105,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.0,
     carbsPer100g: 99.9,
     fatPer100g: 0.0,
-    sodiumPer100g: 1
+    sodiumPer100g: 1,
+    potassiumPer100g: 2
   },
   {
     id: 'cond-honey',
@@ -1048,7 +1120,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.4,
     carbsPer100g: 75.6,
     fatPer100g: 0.0,
-    sodiumPer100g: 4
+    sodiumPer100g: 4,
+    potassiumPer100g: 52
   },
   {
     id: 'cond-yellow-mustard',
@@ -1062,7 +1135,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 4.0,
     carbsPer100g: 6.0,
     fatPer100g: 3.3,
-    sodiumPer100g: 1100
+    sodiumPer100g: 1100,
+    potassiumPer100g: 138
   },
   {
     id: 'cond-ketchup',
@@ -1076,7 +1150,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.4,
     carbsPer100g: 25.8,
     fatPer100g: 0.2,
-    sodiumPer100g: 900
+    sodiumPer100g: 900,
+    potassiumPer100g: 315
   },
   {
     id: 'cond-zero-fat-vinaigrette',
@@ -1090,7 +1165,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.8,
     carbsPer100g: 9.2,
     fatPer100g: 0.0,
-    sodiumPer100g: 2100
+    sodiumPer100g: 2100,
+    potassiumPer100g: 95
   },
   {
     id: 'cond-dry-spices',
@@ -1104,7 +1180,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 10.4,
     carbsPer100g: 44.0,
     fatPer100g: 3.3,
-    sodiumPer100g: 25
+    sodiumPer100g: 25,
+    potassiumPer100g: 1250
   },
   {
     id: 'cond-fresh-aromatics',
@@ -1118,7 +1195,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.6,
     carbsPer100g: 8.2,
     fatPer100g: 0.2,
-    sodiumPer100g: 12
+    sodiumPer100g: 12,
+    potassiumPer100g: 360
   },
   {
     id: 'cond-peanut-butter',
@@ -1132,7 +1210,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 25.0,
     carbsPer100g: 18.0,
     fatPer100g: 51.0,
-    sodiumPer100g: 18
+    sodiumPer100g: 18,
+    potassiumPer100g: 649
   },
   {
     id: 'cond-laoganma',
@@ -1146,7 +1225,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 4.5,
     carbsPer100g: 8.2,
     fatPer100g: 68.5,
-    sodiumPer100g: 2350
+    sodiumPer100g: 2350,
+    potassiumPer100g: 320
   },
   {
     id: 'cond-mayonnaise',
@@ -1160,7 +1240,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.2,
     carbsPer100g: 3.5,
     fatPer100g: 74.0,
-    sodiumPer100g: 580
+    sodiumPer100g: 580,
+    potassiumPer100g: 20
   },
   {
     id: 'cond-lemon-juice',
@@ -1174,7 +1255,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.4,
     carbsPer100g: 6.9,
     fatPer100g: 0.2,
-    sodiumPer100g: 1
+    sodiumPer100g: 1,
+    potassiumPer100g: 103
   },
   {
     id: 'cond-wasabi',
@@ -1188,7 +1270,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.2,
     carbsPer100g: 42.0,
     fatPer100g: 6.0,
-    sodiumPer100g: 3400
+    sodiumPer100g: 3400,
+    potassiumPer100g: 210
   },
   {
     id: 'cond-cinnamon',
@@ -1202,7 +1285,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 4.0,
     carbsPer100g: 80.6,
     fatPer100g: 1.2,
-    sodiumPer100g: 10
+    sodiumPer100g: 10,
+    potassiumPer100g: 431
   },
   {
     id: 'cond-korean-chili',
@@ -1216,7 +1300,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 4.0,
     carbsPer100g: 38.0,
     fatPer100g: 1.5,
-    sodiumPer100g: 2400
+    sodiumPer100g: 2400,
+    potassiumPer100g: 310
   },
   {
     id: 'cond-balsamic-vinegar',
@@ -1230,7 +1315,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.5,
     carbsPer100g: 17.0,
     fatPer100g: 0,
-    sodiumPer100g: 23
+    sodiumPer100g: 23,
+    potassiumPer100g: 112
   },
 
   // ===================== 主食粗粮 (22) =====================
@@ -1246,7 +1332,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.6,
     carbsPer100g: 25.9,
     fatPer100g: 0.3,
-    sodiumPer100g: 2
+    sodiumPer100g: 2,
+    potassiumPer100g: 35
   },
   {
     id: 'staple-brown-rice',
@@ -1260,7 +1347,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.6,
     carbsPer100g: 23.0,
     fatPer100g: 0.9,
-    sodiumPer100g: 4
+    sodiumPer100g: 4,
+    potassiumPer100g: 86
   },
   {
     id: 'staple-dry-oats',
@@ -1274,7 +1362,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 13.7,
     carbsPer100g: 66.9,
     fatPer100g: 6.7,
-    sodiumPer100g: 4
+    sodiumPer100g: 4,
+    potassiumPer100g: 360
   },
   {
     id: 'staple-oatmeal-porridge',
@@ -1288,7 +1377,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.4,
     carbsPer100g: 12.0,
     fatPer100g: 1.4,
-    sodiumPer100g: 3
+    sodiumPer100g: 3,
+    potassiumPer100g: 70
   },
   {
     id: 'staple-steamed-bun',
@@ -1302,7 +1392,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 7.0,
     carbsPer100g: 47.0,
     fatPer100g: 1.1,
-    sodiumPer100g: 165
+    sodiumPer100g: 165,
+    potassiumPer100g: 105
   },
   {
     id: 'staple-wholewheat-bun',
@@ -1316,7 +1407,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 8.5,
     carbsPer100g: 42.5,
     fatPer100g: 1.3,
-    sodiumPer100g: 160
+    sodiumPer100g: 160,
+    potassiumPer100g: 185
   },
   {
     id: 'staple-wholewheat-bread',
@@ -1330,7 +1422,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 9.5,
     carbsPer100g: 44.0,
     fatPer100g: 3.2,
-    sodiumPer100g: 390
+    sodiumPer100g: 390,
+    potassiumPer100g: 250
   },
   {
     id: 'staple-toast-bread',
@@ -1344,7 +1437,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 8.3,
     carbsPer100g: 49.5,
     fatPer100g: 3.8,
-    sodiumPer100g: 380
+    sodiumPer100g: 380,
+    potassiumPer100g: 115
   },
   {
     id: 'staple-steamed-sweet-potato',
@@ -1358,7 +1452,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.6,
     carbsPer100g: 20.1,
     fatPer100g: 0.2,
-    sodiumPer100g: 36
+    sodiumPer100g: 36,
+    potassiumPer100g: 337
   },
   {
     id: 'staple-steamed-purple-potato',
@@ -1372,7 +1467,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.8,
     carbsPer100g: 18.8,
     fatPer100g: 0.2,
-    sodiumPer100g: 30
+    sodiumPer100g: 30,
+    potassiumPer100g: 330
   },
   {
     id: 'staple-sweet-corn',
@@ -1386,7 +1482,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 4.0,
     carbsPer100g: 22.8,
     fatPer100g: 1.2,
-    sodiumPer100g: 15
+    sodiumPer100g: 15,
+    potassiumPer100g: 218
   },
   {
     id: 'staple-boiled-noodles',
@@ -1400,7 +1497,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 3.5,
     carbsPer100g: 23.0,
     fatPer100g: 0.5,
-    sodiumPer100g: 55
+    sodiumPer100g: 55,
+    potassiumPer100g: 44
   },
   {
     id: 'staple-buckwheat-noodles',
@@ -1414,7 +1512,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 4.6,
     carbsPer100g: 21.0,
     fatPer100g: 0.4,
-    sodiumPer100g: 48
+    sodiumPer100g: 48,
+    potassiumPer100g: 95
   },
   {
     id: 'staple-rice-noodles',
@@ -1428,7 +1527,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.8,
     carbsPer100g: 24.9,
     fatPer100g: 0.2,
-    sodiumPer100g: 12
+    sodiumPer100g: 12,
+    potassiumPer100g: 18
   },
   {
     id: 'staple-pork-cabbage-dumplings',
@@ -1442,7 +1542,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 8.4,
     carbsPer100g: 27.5,
     fatPer100g: 8.2,
-    sodiumPer100g: 430
+    sodiumPer100g: 430,
+    potassiumPer100g: 145
   },
   {
     id: 'staple-beef-dumplings',
@@ -1456,7 +1557,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 9.6,
     carbsPer100g: 26.8,
     fatPer100g: 6.6,
-    sodiumPer100g: 420
+    sodiumPer100g: 420,
+    potassiumPer100g: 160
   },
   {
     id: 'staple-pork-bun',
@@ -1470,7 +1572,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 7.9,
     carbsPer100g: 34.5,
     fatPer100g: 6.4,
-    sodiumPer100g: 410
+    sodiumPer100g: 410,
+    potassiumPer100g: 135
   },
   {
     id: 'staple-veggie-bun',
@@ -1484,7 +1587,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 5.5,
     carbsPer100g: 34.8,
     fatPer100g: 2.8,
-    sodiumPer100g: 320
+    sodiumPer100g: 320,
+    potassiumPer100g: 140
   },
   {
     id: 'staple-xiaolongbao',
@@ -1498,7 +1602,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 8.2,
     carbsPer100g: 31.0,
     fatPer100g: 9.1,
-    sodiumPer100g: 460
+    sodiumPer100g: 460,
+    potassiumPer100g: 130
   },
   {
     id: 'staple-youtiao',
@@ -1512,7 +1617,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 6.9,
     carbsPer100g: 51.0,
     fatPer100g: 17.6,
-    sodiumPer100g: 585
+    sodiumPer100g: 585,
+    potassiumPer100g: 95
   },
   {
     id: 'staple-shouzhuabing',
@@ -1526,7 +1632,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 7.5,
     carbsPer100g: 41.2,
     fatPer100g: 13.8,
-    sodiumPer100g: 540
+    sodiumPer100g: 540,
+    potassiumPer100g: 100
   },
   {
     id: 'staple-jianbing',
@@ -1540,7 +1647,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 8.2,
     carbsPer100g: 32.5,
     fatPer100g: 9.2,
-    sodiumPer100g: 590
+    sodiumPer100g: 590,
+    potassiumPer100g: 135
   },
 
   // ===================== 肉蛋水产 (22) =====================
@@ -1556,7 +1664,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 13.3,
     carbsPer100g: 1.1,
     fatPer100g: 9.5,
-    sodiumPer100g: 131
+    sodiumPer100g: 131,
+    potassiumPer100g: 126
   },
   {
     id: 'protein-egg-white',
@@ -1570,7 +1679,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 11.6,
     carbsPer100g: 0.8,
     fatPer100g: 0.1,
-    sodiumPer100g: 166
+    sodiumPer100g: 166,
+    potassiumPer100g: 163
   },
   {
     id: 'protein-fried-egg',
@@ -1584,7 +1694,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 12.6,
     carbsPer100g: 1.2,
     fatPer100g: 15.6,
-    sodiumPer100g: 280
+    sodiumPer100g: 280,
+    potassiumPer100g: 145
   },
   {
     id: 'protein-tea-egg',
@@ -1598,7 +1709,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 13.0,
     carbsPer100g: 1.5,
     fatPer100g: 10.2,
-    sodiumPer100g: 460
+    sodiumPer100g: 460,
+    potassiumPer100g: 125
   },
   {
     id: 'protein-boiled-chicken-breast',
@@ -1612,7 +1724,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 24.6,
     carbsPer100g: 1.2,
     fatPer100g: 2.8,
-    sodiumPer100g: 74
+    sodiumPer100g: 74,
+    potassiumPer100g: 256
   },
   {
     id: 'protein-pan-seared-chicken-breast',
@@ -1626,7 +1739,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 26.0,
     carbsPer100g: 1.5,
     fatPer100g: 5.8,
-    sodiumPer100g: 360
+    sodiumPer100g: 360,
+    potassiumPer100g: 330
   },
   {
     id: 'protein-skinless-chicken-thigh',
@@ -1640,7 +1754,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 20.8,
     carbsPer100g: 0.5,
     fatPer100g: 6.5,
-    sodiumPer100g: 88
+    sodiumPer100g: 88,
+    potassiumPer100g: 240
   },
   {
     id: 'protein-orleans-chicken-leg',
@@ -1654,7 +1769,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 19.5,
     carbsPer100g: 6.2,
     fatPer100g: 12.4,
-    sodiumPer100g: 580
+    sodiumPer100g: 580,
+    potassiumPer100g: 235
   },
   {
     id: 'protein-pork-tenderloin',
@@ -1668,7 +1784,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 20.2,
     carbsPer100g: 1.5,
     fatPer100g: 6.2,
-    sodiumPer100g: 62
+    sodiumPer100g: 62,
+    potassiumPer100g: 340
   },
   {
     id: 'protein-pork-belly',
@@ -1682,7 +1799,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 13.2,
     carbsPer100g: 1.0,
     fatPer100g: 37.0,
-    sodiumPer100g: 55
+    sodiumPer100g: 55,
+    potassiumPer100g: 185
   },
   {
     id: 'protein-braised-pork-knuckle',
@@ -1696,7 +1814,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 18.8,
     carbsPer100g: 2.0,
     fatPer100g: 20.5,
-    sodiumPer100g: 680
+    sodiumPer100g: 680,
+    potassiumPer100g: 190
   },
   {
     id: 'protein-lean-beef',
@@ -1710,7 +1829,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 21.8,
     carbsPer100g: 0.8,
     fatPer100g: 3.6,
-    sodiumPer100g: 60
+    sodiumPer100g: 60,
+    potassiumPer100g: 318
   },
   {
     id: 'protein-braised-beef-shank',
@@ -1724,7 +1844,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 26.5,
     carbsPer100g: 2.4,
     fatPer100g: 5.4,
-    sodiumPer100g: 620
+    sodiumPer100g: 620,
+    potassiumPer100g: 280
   },
   {
     id: 'protein-beef-rolls',
@@ -1738,7 +1859,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 17.2,
     carbsPer100g: 0.6,
     fatPer100g: 22.5,
-    sodiumPer100g: 68
+    sodiumPer100g: 68,
+    potassiumPer100g: 230
   },
   {
     id: 'protein-lamb-slices',
@@ -1752,7 +1874,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 18.4,
     carbsPer100g: 0.8,
     fatPer100g: 18.6,
-    sodiumPer100g: 75
+    sodiumPer100g: 75,
+    potassiumPer100g: 245
   },
   {
     id: 'protein-salmon',
@@ -1766,7 +1889,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 20.4,
     carbsPer100g: 0.0,
     fatPer100g: 13.4,
-    sodiumPer100g: 260
+    sodiumPer100g: 260,
+    potassiumPer100g: 363
   },
   {
     id: 'protein-steamed-sea-bass',
@@ -1780,7 +1904,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 18.6,
     carbsPer100g: 0.5,
     fatPer100g: 3.1,
-    sodiumPer100g: 340
+    sodiumPer100g: 340,
+    potassiumPer100g: 295
   },
   {
     id: 'protein-poached-shrimp',
@@ -1794,7 +1919,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 18.6,
     carbsPer100g: 1.2,
     fatPer100g: 1.1,
-    sodiumPer100g: 165
+    sodiumPer100g: 165,
+    potassiumPer100g: 220
   },
   {
     id: 'protein-basa-fish',
@@ -1808,7 +1934,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 16.5,
     carbsPer100g: 0.5,
     fatPer100g: 2.0,
-    sodiumPer100g: 95
+    sodiumPer100g: 95,
+    potassiumPer100g: 215
   },
   {
     id: 'protein-canned-tuna',
@@ -1822,7 +1949,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 23.6,
     carbsPer100g: 0.2,
     fatPer100g: 1.0,
-    sodiumPer100g: 310
+    sodiumPer100g: 310,
+    potassiumPer100g: 237
   },
   {
     id: 'protein-duck-breast',
@@ -1836,7 +1964,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 20.0,
     carbsPer100g: 1.0,
     fatPer100g: 6.0,
-    sodiumPer100g: 82
+    sodiumPer100g: 82,
+    potassiumPer100g: 270
   },
   {
     id: 'protein-luncheon-meat',
@@ -1850,7 +1979,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 12.4,
     carbsPer100g: 7.6,
     fatPer100g: 17.5,
-    sodiumPer100g: 880
+    sodiumPer100g: 880,
+    potassiumPer100g: 195
   },
 
   // ===================== 豆奶制品 (14) =====================
@@ -1866,7 +1996,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 3.3,
     carbsPer100g: 4.8,
     fatPer100g: 3.6,
-    sodiumPer100g: 42
+    sodiumPer100g: 42,
+    potassiumPer100g: 150
   },
   {
     id: 'dairy-skim-milk',
@@ -1880,7 +2011,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 3.4,
     carbsPer100g: 5.0,
     fatPer100g: 0.1,
-    sodiumPer100g: 44
+    sodiumPer100g: 44,
+    potassiumPer100g: 156
   },
   {
     id: 'dairy-greek-yogurt',
@@ -1894,7 +2026,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 8.5,
     carbsPer100g: 4.2,
     fatPer100g: 1.8,
-    sodiumPer100g: 48
+    sodiumPer100g: 48,
+    potassiumPer100g: 141
   },
   {
     id: 'dairy-plain-yogurt',
@@ -1908,7 +2041,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 3.0,
     carbsPer100g: 12.2,
     fatPer100g: 3.0,
-    sodiumPer100g: 56
+    sodiumPer100g: 56,
+    potassiumPer100g: 155
   },
   {
     id: 'dairy-whey-protein',
@@ -1922,7 +2056,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 78.0,
     carbsPer100g: 7.5,
     fatPer100g: 4.5,
-    sodiumPer100g: 220
+    sodiumPer100g: 220,
+    potassiumPer100g: 480
   },
   {
     id: 'dairy-plant-protein',
@@ -1936,7 +2071,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 75.0,
     carbsPer100g: 8.0,
     fatPer100g: 4.0,
-    sodiumPer100g: 480
+    sodiumPer100g: 480,
+    potassiumPer100g: 350
   },
   {
     id: 'soy-firm-tofu',
@@ -1950,7 +2086,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 12.2,
     carbsPer100g: 1.5,
     fatPer100g: 4.8,
-    sodiumPer100g: 7
+    sodiumPer100g: 7,
+    potassiumPer100g: 148
   },
   {
     id: 'soy-silken-tofu',
@@ -1964,7 +2101,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 5.0,
     carbsPer100g: 2.8,
     fatPer100g: 2.5,
-    sodiumPer100g: 8
+    sodiumPer100g: 8,
+    potassiumPer100g: 120
   },
   {
     id: 'soy-unsweetened-milk',
@@ -1978,7 +2116,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 3.0,
     carbsPer100g: 1.2,
     fatPer100g: 1.6,
-    sodiumPer100g: 12
+    sodiumPer100g: 12,
+    potassiumPer100g: 118
   },
   {
     id: 'soy-spiced-tofu-dry',
@@ -1992,7 +2131,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 16.2,
     carbsPer100g: 6.8,
     fatPer100g: 6.0,
-    sodiumPer100g: 540
+    sodiumPer100g: 540,
+    potassiumPer100g: 210
   },
   {
     id: 'soy-dried-yuba',
@@ -2006,7 +2146,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 44.6,
     carbsPer100g: 22.3,
     fatPer100g: 21.7,
-    sodiumPer100g: 26
+    sodiumPer100g: 26,
+    potassiumPer100g: 553
   },
   {
     id: 'soy-tofu-skin',
@@ -2020,7 +2161,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 24.5,
     carbsPer100g: 9.8,
     fatPer100g: 11.9,
-    sodiumPer100g: 45
+    sodiumPer100g: 45,
+    potassiumPer100g: 230
   },
   {
     id: 'dairy-cheddar-slice',
@@ -2034,7 +2176,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 20.5,
     carbsPer100g: 4.0,
     fatPer100g: 25.5,
-    sodiumPer100g: 650
+    sodiumPer100g: 650,
+    potassiumPer100g: 98
   },
   {
     id: 'soy-edamame',
@@ -2048,7 +2191,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 11.9,
     carbsPer100g: 8.9,
     fatPer100g: 5.0,
-    sodiumPer100g: 15
+    sodiumPer100g: 15,
+    potassiumPer100g: 436
   },
 
   // ===================== 家常炒菜 (24) =====================
@@ -2064,7 +2208,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 5.2,
     carbsPer100g: 5.8,
     fatPer100g: 5.3,
-    sodiumPer100g: 320
+    sodiumPer100g: 320,
+    potassiumPer100g: 210
   },
   {
     id: 'dish-tomato-egg-restaurant',
@@ -2078,7 +2223,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 5.0,
     carbsPer100g: 8.2,
     fatPer100g: 10.6,
-    sodiumPer100g: 480
+    sodiumPer100g: 480,
+    potassiumPer100g: 195
   },
   {
     id: 'dish-pepper-shredded-pork',
@@ -2092,7 +2238,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 11.5,
     carbsPer100g: 5.6,
     fatPer100g: 9.4,
-    sodiumPer100g: 520
+    sodiumPer100g: 520,
+    potassiumPer100g: 235
   },
   {
     id: 'dish-yuxiang-shredded-pork',
@@ -2106,7 +2253,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 9.2,
     carbsPer100g: 11.8,
     fatPer100g: 11.2,
-    sodiumPer100g: 620
+    sodiumPer100g: 620,
+    potassiumPer100g: 210
   },
   {
     id: 'dish-kung-pao-chicken',
@@ -2120,7 +2268,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 13.4,
     carbsPer100g: 10.5,
     fatPer100g: 11.2,
-    sodiumPer100g: 590
+    sodiumPer100g: 590,
+    potassiumPer100g: 240
   },
   {
     id: 'dish-braised-pork-belly',
@@ -2134,7 +2283,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 13.6,
     carbsPer100g: 8.4,
     fatPer100g: 32.8,
-    sodiumPer100g: 560
+    sodiumPer100g: 560,
+    potassiumPer100g: 170
   },
   {
     id: 'dish-stir-fried-greens',
@@ -2148,7 +2298,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.0,
     carbsPer100g: 3.8,
     fatPer100g: 3.9,
-    sodiumPer100g: 340
+    sodiumPer100g: 340,
+    potassiumPer100g: 245
   },
   {
     id: 'dish-sour-spicy-potato',
@@ -2162,7 +2313,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.1,
     carbsPer100g: 15.8,
     fatPer100g: 5.2,
-    sodiumPer100g: 440
+    sodiumPer100g: 440,
+    potassiumPer100g: 310
   },
   {
     id: 'dish-mapo-tofu',
@@ -2176,7 +2328,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 8.4,
     carbsPer100g: 5.6,
     fatPer100g: 8.8,
-    sodiumPer100g: 650
+    sodiumPer100g: 650,
+    potassiumPer100g: 165
   },
   {
     id: 'dish-garlic-broccoli',
@@ -2190,7 +2343,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 3.5,
     carbsPer100g: 4.5,
     fatPer100g: 3.4,
-    sodiumPer100g: 330
+    sodiumPer100g: 330,
+    potassiumPer100g: 275
   },
   {
     id: 'dish-seaweed-egg-soup',
@@ -2204,7 +2358,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.1,
     carbsPer100g: 1.5,
     fatPer100g: 1.5,
-    sodiumPer100g: 380
+    sodiumPer100g: 380,
+    potassiumPer100g: 125
   },
   {
     id: 'dish-tomato-beef-brisket',
@@ -2218,7 +2373,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 13.2,
     carbsPer100g: 5.4,
     fatPer100g: 8.0,
-    sodiumPer100g: 450
+    sodiumPer100g: 450,
+    potassiumPer100g: 260
   },
   {
     id: 'dish-steamed-turbot',
@@ -2232,7 +2388,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 17.8,
     carbsPer100g: 1.2,
     fatPer100g: 4.0,
-    sodiumPer100g: 390
+    sodiumPer100g: 390,
+    potassiumPer100g: 290
   },
   {
     id: 'dish-poached-king-prawns',
@@ -2246,7 +2403,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 18.8,
     carbsPer100g: 1.4,
     fatPer100g: 1.3,
-    sodiumPer100g: 320
+    sodiumPer100g: 320,
+    potassiumPer100g: 210
   },
   {
     id: 'dish-huangmenji',
@@ -2260,7 +2418,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 14.8,
     carbsPer100g: 5.8,
     fatPer100g: 9.2,
-    sodiumPer100g: 610
+    sodiumPer100g: 610,
+    potassiumPer100g: 225
   },
   {
     id: 'dish-stir-fried-beef',
@@ -2274,7 +2433,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 16.5,
     carbsPer100g: 4.6,
     fatPer100g: 8.6,
-    sodiumPer100g: 580
+    sodiumPer100g: 580,
+    potassiumPer100g: 275
   },
   {
     id: 'dish-disanxian',
@@ -2288,7 +2448,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.4,
     carbsPer100g: 14.8,
     fatPer100g: 12.2,
-    sodiumPer100g: 510
+    sodiumPer100g: 510,
+    potassiumPer100g: 255
   },
   {
     id: 'dish-dry-fried-green-beans',
@@ -2302,7 +2463,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 3.2,
     carbsPer100g: 8.6,
     fatPer100g: 10.6,
-    sodiumPer100g: 540
+    sodiumPer100g: 540,
+    potassiumPer100g: 235
   },
   {
     id: 'dish-twice-cooked-pork',
@@ -2316,7 +2478,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 12.8,
     carbsPer100g: 6.4,
     fatPer100g: 26.5,
-    sodiumPer100g: 660
+    sodiumPer100g: 660,
+    potassiumPer100g: 190
   },
   {
     id: 'dish-scallion-lamb',
@@ -2330,7 +2493,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 15.8,
     carbsPer100g: 4.5,
     fatPer100g: 14.2,
-    sodiumPer100g: 560
+    sodiumPer100g: 560,
+    potassiumPer100g: 255
   },
   {
     id: 'dish-sweet-sour-ribs',
@@ -2344,7 +2508,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 15.2,
     carbsPer100g: 14.5,
     fatPer100g: 19.6,
-    sodiumPer100g: 520
+    sodiumPer100g: 520,
+    potassiumPer100g: 195
   },
   {
     id: 'dish-koushuiji',
@@ -2358,7 +2523,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 17.4,
     carbsPer100g: 3.8,
     fatPer100g: 13.4,
-    sodiumPer100g: 680
+    sodiumPer100g: 680,
+    potassiumPer100g: 210
   },
   {
     id: 'dish-century-egg-congee',
@@ -2372,7 +2538,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 3.2,
     carbsPer100g: 8.6,
     fatPer100g: 1.2,
-    sodiumPer100g: 360
+    sodiumPer100g: 360,
+    potassiumPer100g: 85
   },
   {
     id: 'dish-egg-fried-rice',
@@ -2386,7 +2553,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 5.4,
     carbsPer100g: 24.8,
     fatPer100g: 6.2,
-    sodiumPer100g: 460
+    sodiumPer100g: 460,
+    potassiumPer100g: 80
   },
 
   // ===================== 蔬菜菌菇 (16) =====================
@@ -2402,7 +2570,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 4.1,
     carbsPer100g: 4.3,
     fatPer100g: 0.4,
-    sodiumPer100g: 33
+    sodiumPer100g: 33,
+    potassiumPer100g: 316
   },
   {
     id: 'veg-spinach',
@@ -2416,7 +2585,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.6,
     carbsPer100g: 4.5,
     fatPer100g: 0.3,
-    sodiumPer100g: 79
+    sodiumPer100g: 79,
+    potassiumPer100g: 466
   },
   {
     id: 'veg-lettuce',
@@ -2430,7 +2600,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.3,
     carbsPer100g: 2.2,
     fatPer100g: 0.2,
-    sodiumPer100g: 28
+    sodiumPer100g: 28,
+    potassiumPer100g: 194
   },
   {
     id: 'veg-cucumber',
@@ -2444,7 +2615,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.8,
     carbsPer100g: 2.9,
     fatPer100g: 0.2,
-    sodiumPer100g: 4
+    sodiumPer100g: 4,
+    potassiumPer100g: 147
   },
   {
     id: 'veg-tomato',
@@ -2458,7 +2630,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.9,
     carbsPer100g: 4.0,
     fatPer100g: 0.2,
-    sodiumPer100g: 5
+    sodiumPer100g: 5,
+    potassiumPer100g: 237
   },
   {
     id: 'veg-cherry-tomato',
@@ -2472,7 +2645,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.0,
     carbsPer100g: 5.2,
     fatPer100g: 0.2,
-    sodiumPer100g: 6
+    sodiumPer100g: 6,
+    potassiumPer100g: 262
   },
   {
     id: 'veg-carrot',
@@ -2486,7 +2660,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.0,
     carbsPer100g: 8.8,
     fatPer100g: 0.2,
-    sodiumPer100g: 69
+    sodiumPer100g: 69,
+    potassiumPer100g: 320
   },
   {
     id: 'veg-enoki-mushroom',
@@ -2500,7 +2675,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.4,
     carbsPer100g: 6.0,
     fatPer100g: 0.4,
-    sodiumPer100g: 4
+    sodiumPer100g: 4,
+    potassiumPer100g: 359
   },
   {
     id: 'veg-shiitake-mushroom',
@@ -2514,7 +2690,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.2,
     carbsPer100g: 5.2,
     fatPer100g: 0.3,
-    sodiumPer100g: 3
+    sodiumPer100g: 3,
+    potassiumPer100g: 304
   },
   {
     id: 'veg-napa-cabbage',
@@ -2528,7 +2705,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.5,
     carbsPer100g: 3.2,
     fatPer100g: 0.1,
-    sodiumPer100g: 58
+    sodiumPer100g: 58,
+    potassiumPer100g: 238
   },
   {
     id: 'veg-celery',
@@ -2542,7 +2720,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.8,
     carbsPer100g: 3.5,
     fatPer100g: 0.2,
-    sodiumPer100g: 80
+    sodiumPer100g: 80,
+    potassiumPer100g: 260
   },
   {
     id: 'veg-winter-melon',
@@ -2556,7 +2735,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.4,
     carbsPer100g: 2.6,
     fatPer100g: 0.1,
-    sodiumPer100g: 2
+    sodiumPer100g: 2,
+    potassiumPer100g: 135
   },
   {
     id: 'veg-celtuce-leaf',
@@ -2570,7 +2750,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.4,
     carbsPer100g: 3.6,
     fatPer100g: 0.3,
-    sodiumPer100g: 38
+    sodiumPer100g: 38,
+    potassiumPer100g: 230
   },
   {
     id: 'veg-asparagus',
@@ -2584,7 +2765,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.2,
     carbsPer100g: 3.9,
     fatPer100g: 0.1,
-    sodiumPer100g: 3
+    sodiumPer100g: 3,
+    potassiumPer100g: 202
   },
   {
     id: 'veg-purple-cabbage',
@@ -2598,7 +2780,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.4,
     carbsPer100g: 7.4,
     fatPer100g: 0.2,
-    sodiumPer100g: 27
+    sodiumPer100g: 27,
+    potassiumPer100g: 243
   },
   {
     id: 'veg-steamed-pumpkin',
@@ -2612,7 +2795,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.1,
     carbsPer100g: 10.2,
     fatPer100g: 0.1,
-    sodiumPer100g: 2
+    sodiumPer100g: 2,
+    potassiumPer100g: 315
   },
 
   // ===================== 水果坚果 (16) =====================
@@ -2628,7 +2812,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.4,
     carbsPer100g: 13.7,
     fatPer100g: 0.2,
-    sodiumPer100g: 1
+    sodiumPer100g: 1,
+    potassiumPer100g: 107
   },
   {
     id: 'fruit-banana',
@@ -2642,7 +2827,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.4,
     carbsPer100g: 22.0,
     fatPer100g: 0.2,
-    sodiumPer100g: 1
+    sodiumPer100g: 1,
+    potassiumPer100g: 358
   },
   {
     id: 'fruit-blueberry',
@@ -2656,7 +2842,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.7,
     carbsPer100g: 14.5,
     fatPer100g: 0.3,
-    sodiumPer100g: 1
+    sodiumPer100g: 1,
+    potassiumPer100g: 77
   },
   {
     id: 'fruit-strawberry',
@@ -2670,7 +2857,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.0,
     carbsPer100g: 7.1,
     fatPer100g: 0.2,
-    sodiumPer100g: 1
+    sodiumPer100g: 1,
+    potassiumPer100g: 153
   },
   {
     id: 'fruit-orange',
@@ -2684,7 +2872,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.8,
     carbsPer100g: 11.1,
     fatPer100g: 0.2,
-    sodiumPer100g: 1
+    sodiumPer100g: 1,
+    potassiumPer100g: 181
   },
   {
     id: 'fruit-watermelon',
@@ -2698,7 +2887,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.6,
     carbsPer100g: 6.8,
     fatPer100g: 0.1,
-    sodiumPer100g: 1
+    sodiumPer100g: 1,
+    potassiumPer100g: 112
   },
   {
     id: 'fruit-avocado',
@@ -2712,7 +2902,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.0,
     carbsPer100g: 8.5,
     fatPer100g: 14.7,
-    sodiumPer100g: 7
+    sodiumPer100g: 7,
+    potassiumPer100g: 485
   },
   {
     id: 'fruit-kiwi',
@@ -2726,7 +2917,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.8,
     carbsPer100g: 14.5,
     fatPer100g: 0.6,
-    sodiumPer100g: 3
+    sodiumPer100g: 3,
+    potassiumPer100g: 312
   },
   {
     id: 'fruit-kyoho-grape',
@@ -2740,7 +2932,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.5,
     carbsPer100g: 10.3,
     fatPer100g: 0.2,
-    sodiumPer100g: 2
+    sodiumPer100g: 2,
+    potassiumPer100g: 191
   },
   {
     id: 'fruit-dragon-fruit',
@@ -2754,7 +2947,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.1,
     carbsPer100g: 13.3,
     fatPer100g: 0.2,
-    sodiumPer100g: 2
+    sodiumPer100g: 2,
+    potassiumPer100g: 210
   },
   {
     id: 'fruit-pear',
@@ -2768,7 +2962,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.4,
     carbsPer100g: 13.1,
     fatPer100g: 0.2,
-    sodiumPer100g: 1
+    sodiumPer100g: 1,
+    potassiumPer100g: 116
   },
   {
     id: 'fruit-pomelo',
@@ -2782,7 +2977,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.8,
     carbsPer100g: 9.5,
     fatPer100g: 0.2,
-    sodiumPer100g: 1
+    sodiumPer100g: 1,
+    potassiumPer100g: 216
   },
   {
     id: 'nut-almonds',
@@ -2796,7 +2992,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 21.2,
     carbsPer100g: 21.6,
     fatPer100g: 49.9,
-    sodiumPer100g: 1
+    sodiumPer100g: 1,
+    potassiumPer100g: 705
   },
   {
     id: 'nut-walnuts',
@@ -2810,7 +3007,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 15.2,
     carbsPer100g: 13.7,
     fatPer100g: 65.2,
-    sodiumPer100g: 2
+    sodiumPer100g: 2,
+    potassiumPer100g: 441
   },
   {
     id: 'nut-peanuts',
@@ -2824,7 +3022,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 25.8,
     carbsPer100g: 16.1,
     fatPer100g: 49.2,
-    sodiumPer100g: 6
+    sodiumPer100g: 6,
+    potassiumPer100g: 658
   },
   {
     id: 'nut-cashews',
@@ -2838,7 +3037,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 18.2,
     carbsPer100g: 30.2,
     fatPer100g: 43.8,
-    sodiumPer100g: 12
+    sodiumPer100g: 12,
+    potassiumPer100g: 660
   },
 
   // ===================== 快餐小吃饮品 (16) =====================
@@ -2854,7 +3054,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.2,
     carbsPer100g: 0.5,
     fatPer100g: 0.0,
-    sodiumPer100g: 5
+    sodiumPer100g: 5,
+    potassiumPer100g: 49
   },
   {
     id: 'drink-unsweetened-latte',
@@ -2868,7 +3069,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.2,
     carbsPer100g: 3.5,
     fatPer100g: 2.2,
-    sodiumPer100g: 38
+    sodiumPer100g: 38,
+    potassiumPer100g: 125
   },
   {
     id: 'drink-bubble-tea-half-sugar',
@@ -2882,7 +3084,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.2,
     carbsPer100g: 13.5,
     fatPer100g: 2.6,
-    sodiumPer100g: 35
+    sodiumPer100g: 35,
+    potassiumPer100g: 55
   },
   {
     id: 'drink-chagee-boyajuexian',
@@ -2896,7 +3099,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 1.3,
     carbsPer100g: 6.2,
     fatPer100g: 1.6,
-    sodiumPer100g: 28
+    sodiumPer100g: 28,
+    potassiumPer100g: 65
   },
   {
     id: 'drink-coca-cola',
@@ -2910,7 +3114,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.0,
     carbsPer100g: 10.6,
     fatPer100g: 0.0,
-    sodiumPer100g: 12
+    sodiumPer100g: 12,
+    potassiumPer100g: 2
   },
   {
     id: 'drink-zero-cola',
@@ -2924,7 +3129,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 0.0,
     carbsPer100g: 0.0,
     fatPer100g: 0.0,
-    sodiumPer100g: 15
+    sodiumPer100g: 15,
+    potassiumPer100g: 5
   },
   {
     id: 'fastfood-mcd-grilled-chicken-burger',
@@ -2938,7 +3144,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 13.8,
     carbsPer100g: 21.5,
     fatPer100g: 8.2,
-    sodiumPer100g: 520
+    sodiumPer100g: 520,
+    potassiumPer100g: 185
   },
   {
     id: 'fastfood-mcd-big-mac',
@@ -2952,7 +3159,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 12.0,
     carbsPer100g: 20.6,
     fatPer100g: 12.4,
-    sodiumPer100g: 480
+    sodiumPer100g: 480,
+    potassiumPer100g: 170
   },
   {
     id: 'fastfood-kfc-zinger-burger',
@@ -2966,7 +3174,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 12.6,
     carbsPer100g: 22.8,
     fatPer100g: 14.0,
-    sodiumPer100g: 560
+    sodiumPer100g: 560,
+    potassiumPer100g: 180
   },
   {
     id: 'fastfood-french-fries',
@@ -2980,7 +3189,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 3.4,
     carbsPer100g: 41.4,
     fatPer100g: 14.7,
-    sodiumPer100g: 260
+    sodiumPer100g: 260,
+    potassiumPer100g: 410
   },
   {
     id: 'fastfood-italian-pizza',
@@ -2994,7 +3204,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 11.4,
     carbsPer100g: 33.3,
     fatPer100g: 9.8,
-    sodiumPer100g: 540
+    sodiumPer100g: 540,
+    potassiumPer100g: 172
   },
   {
     id: 'fastfood-malatang',
@@ -3008,7 +3219,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 6.5,
     carbsPer100g: 10.2,
     fatPer100g: 4.6,
-    sodiumPer100g: 490
+    sodiumPer100g: 490,
+    potassiumPer100g: 195
   },
   {
     id: 'fastfood-shaxian-chicken-rice',
@@ -3022,7 +3234,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 9.2,
     carbsPer100g: 20.8,
     fatPer100g: 4.2,
-    sodiumPer100g: 420
+    sodiumPer100g: 420,
+    potassiumPer100g: 160
   },
   {
     id: 'fastfood-longjiang-pork-trotter-rice',
@@ -3036,7 +3249,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 8.8,
     carbsPer100g: 21.5,
     fatPer100g: 8.6,
-    sodiumPer100g: 480
+    sodiumPer100g: 480,
+    potassiumPer100g: 145
   },
   {
     id: 'fastfood-lanzhou-beef-noodles',
@@ -3050,7 +3264,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 4.8,
     carbsPer100g: 18.6,
     fatPer100g: 2.2,
-    sodiumPer100g: 460
+    sodiumPer100g: 460,
+    potassiumPer100g: 115
   },
   {
     id: 'fastfood-suanlafen',
@@ -3064,7 +3279,8 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     proteinPer100g: 2.2,
     carbsPer100g: 21.8,
     fatPer100g: 3.4,
-    sodiumPer100g: 580
+    sodiumPer100g: 580,
+    potassiumPer100g: 110
   }
 ];
 
@@ -3149,6 +3365,14 @@ function roundToOneDecimal(value: number): number {
   return Math.round(Number((value * 10).toPrecision(12))) / 10;
 }
 
+export function isHighPotassiumFood(item: PresetFoodItem): boolean {
+  return (
+    item.weightBasis !== 'condiment' &&
+    item.potassiumPer100g >= 300 &&
+    item.sodiumPer100g <= 220
+  );
+}
+
 export function scalePresetFoodByGrams(item: PresetFoodItem, grams: number): ScaledFoodMacros {
   const safeGrams = Number.isFinite(grams) && grams > 0 ? grams : 0;
   const ratio = safeGrams / 100;
@@ -3158,6 +3382,7 @@ export function scalePresetFoodByGrams(item: PresetFoodItem, grams: number): Sca
     proteinG: roundToOneDecimal(item.proteinPer100g * ratio),
     carbsG: roundToOneDecimal(item.carbsPer100g * ratio),
     fatG: roundToOneDecimal(item.fatPer100g * ratio),
-    sodiumMg: roundToInteger(item.sodiumPer100g * ratio)
+    sodiumMg: roundToInteger(item.sodiumPer100g * ratio),
+    potassiumMg: roundToInteger(item.potassiumPer100g * ratio)
   };
 }

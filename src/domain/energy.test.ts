@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_TARGET_POTASSIUM_MG,
   DEFAULT_TARGET_SODIUM_MG,
   calculateMetCalories,
   calculateStrengthVolumeKg,
+  estimateWorkoutSweatLoss,
   inferStrengthMet,
   sodiumToSaltGrams,
   summarizeDailyEnergy
@@ -286,5 +288,206 @@ describe('energy domain formulas', () => {
     expect(summary.sodiumMg).toBe(833);
     expect(summary.equivalentSaltG).toBe(sodiumToSaltGrams(833));
     expect(summary.equivalentSaltG).toBe(2.12);
+  });
+
+  it('estimates workout sweat sodium and water loss across MET tiers with rounding and non-positive guards', () => {
+    expect(DEFAULT_TARGET_POTASSIUM_MG).toBe(3500);
+
+    // Non-positive duration -> 0
+    expect(
+      estimateWorkoutSweatLoss({ durationMinutes: 0, metValue: 8.0, category: 'cardio' })
+    ).toEqual({ sweatSodiumMg: 0, sweatWaterMl: 0 });
+    expect(
+      estimateWorkoutSweatLoss({ durationMinutes: -20, metValue: 5.0, category: 'strength' })
+    ).toEqual({ sweatSodiumMg: 0, sweatWaterMl: 0 });
+
+    // High MET (>= 7.5): 700 mg/h Na, 750 ml/h water
+    // 40 min = 2/3 h -> Na: 466.67 -> 470, Water: 500 -> 500
+    expect(
+      estimateWorkoutSweatLoss({ durationMinutes: 40, metValue: 7.5, category: 'cardio' })
+    ).toEqual({ sweatSodiumMg: 470, sweatWaterMl: 500 });
+
+    // Moderate MET (>= 4.5, < 7.5): 500 mg/h Na, 600 ml/h water
+    // 45 min = 0.75 h -> Na: 375 -> 380, Water: 450 -> 450
+    expect(
+      estimateWorkoutSweatLoss({ durationMinutes: 45, metValue: 4.8, category: 'strength' })
+    ).toEqual({ sweatSodiumMg: 380, sweatWaterMl: 450 });
+
+    // Low MET (< 4.5): 300 mg/h Na, 400 ml/h water
+    // 30 min = 0.5 h -> Na: 150, Water: 200
+    expect(
+      estimateWorkoutSweatLoss({ durationMinutes: 30, metValue: 3.8, category: 'strength' })
+    ).toEqual({ sweatSodiumMg: 150, sweatWaterMl: 200 });
+  });
+
+  it('computes dynamic sodium/water targets from workouts and carb-cycle shifts', () => {
+    const workouts: WorkoutLog[] = [
+      {
+        id: 'w-cardio',
+        date: '2026-12-13',
+        category: 'cardio',
+        title: '跑步',
+        durationMinutes: 60,
+        metValue: 8.5,
+        caloriesBurned: 638,
+        isManualCalories: false,
+        totalVolumeKg: 0,
+        exercises: [],
+        updatedAt: 1,
+        deletedAt: null,
+        syncStatus: 'synced'
+      },
+      {
+        id: 'w-deleted',
+        date: '2026-12-13',
+        category: 'strength',
+        title: '已删除训练',
+        durationMinutes: 60,
+        metValue: 5.5,
+        caloriesBurned: 400,
+        isManualCalories: false,
+        totalVolumeKg: 2000,
+        exercises: [],
+        updatedAt: 2,
+        deletedAt: 2,
+        syncStatus: 'pending'
+      }
+    ];
+
+    // Standard day with baseProfile (defaults: Na 2000, Water 3000, K 3500)
+    const standard = summarizeDailyEnergy(baseProfile, [], workouts, 'standard');
+    expect(standard.baseTargetSodiumMg).toBe(2000);
+    expect(standard.workoutSodiumBonusMg).toBe(700);
+    expect(standard.carbCycleSodiumDeltaMg).toBe(0);
+    expect(standard.effectiveTargetSodiumMg).toBe(2700);
+    expect(standard.baseTargetWaterMl).toBe(3000);
+    expect(standard.workoutWaterBonusMl).toBe(750);
+    expect(standard.carbCycleWaterDeltaMl).toBe(0);
+    expect(standard.effectiveTargetWaterMl).toBe(3750);
+    expect(standard.targetPotassiumMg).toBe(3500);
+    expect(standard.carbElectrolyteTip).toBeNull();
+
+    // High-carb day: targetCarbsG = 200 -> high = 270 (+70g) -> 70 * 3.5 = 245 -> clamped to 400ml
+    const highSmallDelta = summarizeDailyEnergy(
+      { ...baseProfile, targetSodiumMg: 2500, targetWaterMl: 2900, targetPotassiumMg: 3600 },
+      [],
+      workouts,
+      'high'
+    );
+    expect(highSmallDelta.carbCycleSodiumDeltaMg).toBe(350);
+    expect(highSmallDelta.effectiveTargetSodiumMg).toBe(2500 + 700 + 350);
+    expect(highSmallDelta.carbCycleWaterDeltaMl).toBe(400);
+    expect(highSmallDelta.effectiveTargetWaterMl).toBe(2900 + 750 + 400);
+    expect(highSmallDelta.targetPotassiumMg).toBe(3600);
+    expect(highSmallDelta.carbElectrolyteTip).toContain('高碳储糖');
+
+    // High-carb day with large carb jump: 400g -> 540g (+140g) -> 140 * 3.5 = 490 -> 500ml
+    const highMidDelta = summarizeDailyEnergy(
+      { ...baseProfile, targetCarbsG: 400 },
+      [],
+      [],
+      'high'
+    );
+    expect(highMidDelta.carbCycleWaterDeltaMl).toBe(500);
+
+    // High-carb day upper clamp: 900g -> 1215g (+315g) -> 1102.5 -> clamped to 900ml
+    const highMaxDelta = summarizeDailyEnergy(
+      { ...baseProfile, targetCarbsG: 900 },
+      [],
+      [],
+      'high'
+    );
+    expect(highMaxDelta.carbCycleWaterDeltaMl).toBe(900);
+
+    // Low-carb day: baseTargetSodiumMg < 2500 -> +300 Na, +250 ml water
+    const lowSmallNa = summarizeDailyEnergy(
+      { ...baseProfile, targetSodiumMg: 2000, targetWaterMl: 2800 },
+      [],
+      [],
+      'low'
+    );
+    expect(lowSmallNa.carbCycleSodiumDeltaMg).toBe(300);
+    expect(lowSmallNa.effectiveTargetSodiumMg).toBe(2300);
+    expect(lowSmallNa.carbCycleWaterDeltaMl).toBe(250);
+    expect(lowSmallNa.effectiveTargetWaterMl).toBe(3050);
+    expect(lowSmallNa.carbElectrolyteTip).toContain('低碳排钠期');
+
+    // Low-carb day: baseTargetSodiumMg >= 2500 -> +150 Na, +250 ml water
+    const lowHighNa = summarizeDailyEnergy(
+      { ...baseProfile, targetSodiumMg: 3000, targetWaterMl: 3200 },
+      [],
+      [],
+      'low'
+    );
+    expect(lowHighNa.carbCycleSodiumDeltaMg).toBe(150);
+    expect(lowHighNa.effectiveTargetSodiumMg).toBe(3150);
+    expect(lowHighNa.carbCycleWaterDeltaMl).toBe(250);
+    expect(lowHighNa.effectiveTargetWaterMl).toBe(3450);
+
+    // Medium day: deltas = 0, tip = null
+    const medium = summarizeDailyEnergy(baseProfile, [], [], 'medium');
+    expect(medium.carbCycleSodiumDeltaMg).toBe(0);
+    expect(medium.carbCycleWaterDeltaMl).toBe(0);
+    expect(medium.carbElectrolyteTip).toBeNull();
+  });
+
+  it('aggregates potassiumMg and evaluates all 3 Na/K balance states', () => {
+    const makeMeal = (
+      id: string,
+      sodiumMg: number,
+      potassiumMg?: number,
+      deletedAt: number | null = null
+    ): MealLog => ({
+      id,
+      date: '2026-12-13',
+      mealType: 'lunch',
+      title: id,
+      portionNote: '1份',
+      calories: 400,
+      proteinG: 35,
+      carbsG: 40,
+      fatG: 8,
+      sodiumMg,
+      potassiumMg,
+      items: [],
+      source: 'preset',
+      updatedAt: 1,
+      deletedAt,
+      syncStatus: 'synced'
+    });
+
+    // 1. high_na_low_k: sodium >= 1500 && potassium < sodium * 0.55
+    const highNaLowK = summarizeDailyEnergy(
+      baseProfile,
+      [
+        makeMeal('salty-takeout', 1800, 600),
+        makeMeal('legacy-no-k', 200, undefined),
+        makeMeal('deleted-k', 100, 3000, 99)
+      ],
+      []
+    );
+    expect(highNaLowK.sodiumMg).toBe(2000);
+    expect(highNaLowK.potassiumMg).toBe(600);
+    expect(highNaLowK.naKBalanceStatus.state).toBe('high_na_low_k');
+    expect(highNaLowK.naKBalanceStatus.message).toContain('钠偏高而钾偏低');
+
+    // 2. optimal: potassium >= 1200 && potassium >= sodium * 0.85
+    const optimal = summarizeDailyEnergy(
+      baseProfile,
+      [makeMeal('prep-potato-spinach', 1600, 1500)],
+      []
+    );
+    expect(optimal.potassiumMg).toBe(1500);
+    expect(optimal.naKBalanceStatus.state).toBe('optimal');
+    expect(optimal.naKBalanceStatus.message).toContain('钠钾比例理想');
+
+    // 3. neutral: neither high_na_low_k nor optimal
+    const neutral = summarizeDailyEnergy(
+      baseProfile,
+      [makeMeal('light-breakfast', 600, 500)],
+      []
+    );
+    expect(neutral.naKBalanceStatus.state).toBe('neutral');
+    expect(neutral.naKBalanceStatus.message).toContain('高钾消水肿');
   });
 });

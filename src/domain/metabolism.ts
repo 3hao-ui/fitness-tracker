@@ -7,6 +7,27 @@ const ACTIVITY_MULTIPLIERS: Record<ActivityLevel, number> = {
   active: 1.7
 };
 
+const ACTIVITY_SODIUM_TARGETS_MG: Record<ActivityLevel, number> = {
+  sedentary: 2000,
+  light: 2500,
+  moderate: 3000,
+  active: 3600
+};
+
+const ACTIVITY_POTASSIUM_TARGETS_MG: Record<ActivityLevel, number> = {
+  sedentary: 3500,
+  light: 3600,
+  moderate: 3800,
+  active: 4200
+};
+
+const ACTIVITY_WATER_ML_PER_KG: Record<ActivityLevel, number> = {
+  sedentary: 35,
+  light: 38,
+  moderate: 42,
+  active: 46
+};
+
 export function calculateBmr(params: {
   gender: Gender;
   weightKg: number;
@@ -51,9 +72,12 @@ export function calculateRecommendedGoals(params: {
   const remainingForCarbs = targetCalories - targetProteinG * 4 - targetFatG * 9;
   const targetCarbsG = Math.max(80, Math.round(remainingForCarbs / 4));
 
+  const targetSodiumMg = ACTIVITY_SODIUM_TARGETS_MG[params.activityLevel];
+  const targetPotassiumMg = ACTIVITY_POTASSIUM_TARGETS_MG[params.activityLevel];
+  const waterPerKg = ACTIVITY_WATER_ML_PER_KG[params.activityLevel];
   const targetWaterMl = Math.min(
-    5000,
-    Math.max(2200, Math.round((params.weightKg * 40) / 100) * 100)
+    5500,
+    Math.max(2000, Math.round((params.weightKg * waterPerKg) / 100) * 100)
   );
 
   return {
@@ -63,7 +87,8 @@ export function calculateRecommendedGoals(params: {
     targetProteinG,
     targetCarbsG,
     targetFatG,
-    targetSodiumMg: 2000,
+    targetSodiumMg,
+    targetPotassiumMg,
     targetWaterMl
   };
 }

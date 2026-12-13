@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   FOOD_CATEGORIES,
   PRESET_FOODS,
+  isHighPotassiumFood,
   scalePresetFoodByGrams,
   searchPresetFoods,
   type FoodCategory,
@@ -67,6 +68,7 @@ describe('presetFoods domain library', () => {
       expect(item.carbsPer100g).toBeGreaterThanOrEqual(0);
       expect(item.fatPer100g).toBeGreaterThanOrEqual(0);
       expect(item.sodiumPer100g).toBeGreaterThanOrEqual(0);
+      expect(item.potassiumPer100g).toBeGreaterThanOrEqual(0);
     }
   });
 
@@ -148,7 +150,8 @@ describe('presetFoods domain library', () => {
       proteinG: Math.round(((rice.proteinPer100g * 150) / 100) * 10) / 10,
       carbsG: Math.round(((rice.carbsPer100g * 150) / 100) * 10) / 10,
       fatG: Math.round(((rice.fatPer100g * 150) / 100) * 10) / 10,
-      sodiumMg: Math.round((rice.sodiumPer100g * 150) / 100)
+      sodiumMg: Math.round((rice.sodiumPer100g * 150) / 100),
+      potassiumMg: Math.round((rice.potassiumPer100g * 150) / 100)
     });
 
     // Precision condiment checks: 1g salt, 0.5g salt, 5g olive oil
@@ -160,14 +163,16 @@ describe('presetFoods domain library', () => {
         proteinG: 0,
         carbsG: 0,
         fatG: 0,
-        sodiumMg: 393
+        sodiumMg: 393,
+        potassiumMg: 0
       });
       expect(scalePresetFoodByGrams(salt, 0.5)).toEqual({
         calories: 0,
         proteinG: 0,
         carbsG: 0,
         fatG: 0,
-        sodiumMg: 197
+        sodiumMg: 197,
+        potassiumMg: 0
       });
     }
 
@@ -179,7 +184,8 @@ describe('presetFoods domain library', () => {
         proteinG: 0,
         carbsG: 0,
         fatG: 5,
-        sodiumMg: 0
+        sodiumMg: 0,
+        potassiumMg: 0
       });
     }
 
@@ -195,15 +201,17 @@ describe('presetFoods domain library', () => {
       proteinPer100g: 2.6,
       carbsPer100g: 25.9,
       fatPer100g: 0.3,
-      sodiumPer100g: 2
+      sodiumPer100g: 2,
+      potassiumPer100g: 320
     };
-    // 150g: cal=174, protein=3.9, carbs=38.85 -> 38.9, fat=0.45 -> 0.5, sodium=3
+    // 150g: cal=174, protein=3.9, carbs=38.85 -> 38.9, fat=0.45 -> 0.5, sodium=3, potassium=480
     expect(scalePresetFoodByGrams(sample, 150)).toEqual({
       calories: 174,
       proteinG: 3.9,
       carbsG: 38.9,
       fatG: 0.5,
-      sodiumMg: 3
+      sodiumMg: 3,
+      potassiumMg: 480
     });
 
     // Guard negative and zero grams
@@ -212,15 +220,43 @@ describe('presetFoods domain library', () => {
       proteinG: 0,
       carbsG: 0,
       fatG: 0,
-      sodiumMg: 0
+      sodiumMg: 0,
+      potassiumMg: 0
     });
     expect(scalePresetFoodByGrams(rice, 0)).toEqual({
       calories: 0,
       proteinG: 0,
       carbsG: 0,
       fatG: 0,
-      sodiumMg: 0
+      sodiumMg: 0,
+      potassiumMg: 0
     });
+  });
+
+  it('identifies high-potassium low-sodium natural foods via isHighPotassiumFood', () => {
+    const byId = new Map(PRESET_FOODS.map((f) => [f.id, f]));
+
+    for (const heroId of [
+      'raw-potato',
+      'raw-spinach',
+      'fruit-avocado',
+      'fruit-banana',
+      'raw-chicken-breast'
+    ]) {
+      const food = byId.get(heroId);
+      expect(food, `Missing ${heroId}`).toBeDefined();
+      expect(isHighPotassiumFood(food!), `${heroId} should be high potassium`).toBe(true);
+    }
+
+    for (const excludedId of [
+      'cond-table-salt',
+      'cond-low-sodium-salt',
+      'dish-braised-pork-belly'
+    ]) {
+      const food = byId.get(excludedId);
+      expect(food, `Missing ${excludedId}`).toBeDefined();
+      expect(isHighPotassiumFood(food!), `${excludedId} should not be high potassium`).toBe(false);
+    }
   });
 });
 

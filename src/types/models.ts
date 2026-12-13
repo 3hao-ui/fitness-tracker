@@ -25,6 +25,7 @@ export interface UserProfile extends SyncMeta {
   targetCarbsG: number;
   targetFatG: number;
   targetSodiumMg?: number;
+  targetPotassiumMg?: number;
   targetWaterMl?: number;
   includeWorkoutInBudget: boolean;
   enableCarbCycle?: boolean;
@@ -41,6 +42,7 @@ export interface MealSubItem {
   carbsG: number;
   fatG: number;
   sodiumMg?: number;
+  potassiumMg?: number;
 }
 
 export interface MealLog extends SyncMeta {
@@ -53,6 +55,7 @@ export interface MealLog extends SyncMeta {
   carbsG: number;
   fatG: number;
   sodiumMg?: number;
+  potassiumMg?: number;
   items: MealSubItem[];
   source: MealSource;
   timingTag?: WorkoutTimingTag;
@@ -67,6 +70,7 @@ export interface FavoriteFood extends SyncMeta {
   carbsG: number;
   fatG: number;
   sodiumMg?: number;
+  potassiumMg?: number;
   timingTag?: WorkoutTimingTag;
   items?: MealSubItem[];
 }
@@ -117,6 +121,7 @@ export interface RecommendedGoals {
   targetCarbsG: number;
   targetFatG: number;
   targetSodiumMg?: number;
+  targetPotassiumMg?: number;
   targetWaterMl?: number;
 }
 

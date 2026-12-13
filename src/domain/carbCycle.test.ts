@@ -38,7 +38,7 @@ describe('carbCycle & hydration targets', () => {
     }
   });
 
-  it('calculates recommended targetWaterMl scaled by weight with [2200, 5000] clamp', () => {
+  it('calculates recommended targetWaterMl scaled by weight and activity tier with [2000, 5500] clamp', () => {
     const standard = calculateRecommendedGoals({
       gender: 'male',
       weightKg: 75,
@@ -47,7 +47,7 @@ describe('carbCycle & hydration targets', () => {
       activityLevel: 'light',
       goalType: 'fat_loss'
     });
-    expect(standard.targetWaterMl).toBe(3000); // 75 * 40 = 3000
+    expect(standard.targetWaterMl).toBe(2900); // 75 * 38 = 2850 -> 2900
 
     const light = calculateRecommendedGoals({
       gender: 'female',
@@ -57,7 +57,7 @@ describe('carbCycle & hydration targets', () => {
       activityLevel: 'light',
       goalType: 'fat_loss'
     });
-    expect(light.targetWaterMl).toBe(2200); // 45 * 40 = 1800 -> clamped to 2200
+    expect(light.targetWaterMl).toBe(2000); // 45 * 38 = 1710 -> clamped to 2000
 
     const heavy = calculateRecommendedGoals({
       gender: 'male',
@@ -67,7 +67,7 @@ describe('carbCycle & hydration targets', () => {
       activityLevel: 'active',
       goalType: 'muscle_gain'
     });
-    expect(heavy.targetWaterMl).toBe(5000); // 140 * 40 = 5600 -> clamped to 5000
+    expect(heavy.targetWaterMl).toBe(5500); // 140 * 46 = 6440 -> clamped to 5500
   });
 
   it('keeps base profile macros unchanged on standard and medium carb days', () => {

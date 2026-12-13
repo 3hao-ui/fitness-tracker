@@ -60,6 +60,7 @@ export interface RecommendedRecipePlan {
   carbsG: number;
   fatG: number;
   sodiumMg: number;
+  potassiumMg: number;
   matchScore: number;
   matchReason: string;
   isGapScaled: boolean;
@@ -963,6 +964,7 @@ export function recommendMealsForGap(params: {
     let carbsG = 0;
     let fatG = 0;
     let sodiumMg = 0;
+    let potassiumMg = 0;
 
     for (let i = 0; i < recipe.ingredients.length; i += 1) {
       const ing = recipe.ingredients[i];
@@ -979,13 +981,15 @@ export function recommendMealsForGap(params: {
         proteinG: scaled.proteinG,
         carbsG: scaled.carbsG,
         fatG: scaled.fatG,
-        sodiumMg: scaled.sodiumMg
+        sodiumMg: scaled.sodiumMg,
+        potassiumMg: scaled.potassiumMg
       });
       calories += scaled.calories;
       proteinG += scaled.proteinG;
       carbsG += scaled.carbsG;
       fatG += scaled.fatG;
       sodiumMg += scaled.sodiumMg;
+      potassiumMg += scaled.potassiumMg;
     }
 
     const totals = {
@@ -993,7 +997,8 @@ export function recommendMealsForGap(params: {
       proteinG: roundOneDecimal(proteinG),
       carbsG: roundOneDecimal(carbsG),
       fatG: roundOneDecimal(fatG),
-      sodiumMg: Math.round(sodiumMg)
+      sodiumMg: Math.round(sodiumMg),
+      potassiumMg: Math.round(potassiumMg)
     };
 
     const { matchScore, matchReason } = scoreRecipePlan(recipe, totals, params, sodiumTrimmed);

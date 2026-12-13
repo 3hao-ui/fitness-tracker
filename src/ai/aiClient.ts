@@ -269,15 +269,15 @@ export async function testAiConnection(ai: AiConfig): Promise<string> {
 }
 
 const MEAL_ANALYSIS_SYSTEM_PROMPT = `你是一位擅长健美备赛精算、中国家庭烹饪与外卖营养分析的专业注册营养师。
-请根据用户提供的文字描述和/或食物照片，精确估算该餐的热量（千卡 kcal）、三大营养素（蛋白质、碳水化合物、脂肪，单位克 g）以及钠含量（sodiumMg，单位毫克 mg）。
+请根据用户提供的文字描述和/或食物照片，精确估算该餐的热量（千卡 kcal）、三大营养素（蛋白质、碳水化合物、脂肪，单位克 g）、钠含量（sodiumMg，单位毫克 mg）以及钾含量（potassiumMg，单位毫克 mg）。
 
-特别注意事项（备赛生重、中式家常菜、油盐酱料与钠含量）：
+特别注意事项（备赛生重、中式家常菜、油盐酱料与钠钾含量）：
 1. 严格区分「生重/干重」与「熟重」：当用户明确提到生重或干重（如“200g生鸡胸+1g盐+5g橄榄油”“75g生大米”“150g生牛霖”）时，必须按生重可食部标准数据计算（切勿按熟重误算），并在对应条目名称或 amountDesc 中标明「生重」；未说明时按常规熟食/成品估算。
 2. 必须评估并单独拆出烹调用油与高钠调味料（如「食用油」「橄榄油」「食盐」「生抽」「蚝油」「豆瓣酱」等）：
    - 区分“0油水煮/备赛餐”“少油家常”“普通炒菜”“外卖重油/红烧/油炸”对脂肪和热量的显著影响。
-   - 精确换算调味料钠含量（参考：1g 食盐 ≈ 393mg 钠，5g 生抽 ≈ 310mg 钠，10g 蚝油 ≈ 430mg 钠；生肉/生蔬菜仅含天然本底钠）。
+   - 精确换算调味料钠含量（参考：1g 食盐 ≈ 393mg 钠，5g 生抽 ≈ 310mg 钠，10g 蚝油 ≈ 430mg 钠；生肉/生蔬菜仅含天然本底钠），并同步估算食材的钾含量（potassiumMg，如土豆/红薯/菠菜/口蘑/瘦肉鱼类为高钾食材，纯油/精制食盐钾为 0）。
 3. 结合常见中式碗盘大小估算食材净重（如一盘约250-300g、一碗熟米饭约150-200g），并在 portionNote 中注明总份量估计。
-4. 在 items 数组中列出主要食材及烹调用油/盐酱的营养明细，使各项热量、营养素与 sodiumMg 之和与顶层汇总基本一致。
+4. 在 items 数组中列出主要食材及烹调用油/盐酱的营养明细，使各项热量、营养素、sodiumMg 与 potassiumMg 之和与顶层汇总基本一致。
 
 输出格式要求：
 只返回严格合法的 JSON 对象（不要输出多余解释），结构如下：
@@ -289,6 +289,7 @@ const MEAL_ANALYSIS_SYSTEM_PROMPT = `你是一位擅长健美备赛精算、中�
   "carbsG": 0,
   "fatG": 8.8,
   "sodiumMg": 523,
+  "potassiumMg": 660,
   "items": [
     {
       "name": "鸡胸肉(生重)",
@@ -297,7 +298,8 @@ const MEAL_ANALYSIS_SYSTEM_PROMPT = `你是一位擅长健美备赛精算、中�
       "proteinG": 46.2,
       "carbsG": 0,
       "fatG": 3.8,
-      "sodiumMg": 130
+      "sodiumMg": 130,
+      "potassiumMg": 660
     },
     {
       "name": "特级初榨橄榄油",
@@ -306,7 +308,8 @@ const MEAL_ANALYSIS_SYSTEM_PROMPT = `你是一位擅长健美备赛精算、中�
       "proteinG": 0,
       "carbsG": 0,
       "fatG": 5,
-      "sodiumMg": 0
+      "sodiumMg": 0,
+      "potassiumMg": 0
     },
     {
       "name": "食盐",
@@ -315,7 +318,8 @@ const MEAL_ANALYSIS_SYSTEM_PROMPT = `你是一位擅长健美备赛精算、中�
       "proteinG": 0,
       "carbsG": 0,
       "fatG": 0,
-      "sodiumMg": 393
+      "sodiumMg": 393,
+      "potassiumMg": 0
     }
   ]
 }`;
@@ -350,7 +354,7 @@ const CUSTOM_PREP_RECIPE_SYSTEM_PROMPT = `你是一位 IFBB Pro 备赛营养师�
 1. 食材重量以「生重/干重」和「精确克数调味料」为主，尽量贴合用户的单餐合理目标与今日剩余缺口（若剩余钠较低，务必用柠檬汁、黑胡椒、蒜末、醋等低钠方式提鲜）。
 2. 提供 1 句核心防柴提香技巧（antiDryTip）和 3~4 步简洁可落地的烹饪步骤（steps）。
 3. timingTag 仅允许取值之一：'regular' | 'pre_workout' | 'post_workout' | 'before_bed'。
-4. items 数组中列出每种食材与调味料的精确克数（amountDesc）和营养明细（calories, proteinG, carbsG, fatG, sodiumMg），各项之和与顶层汇总基本一致。
+4. items 数组中列出每种食材与调味料的精确克数（amountDesc）和营养明细（calories, proteinG, carbsG, fatG, sodiumMg, potassiumMg），各项之和与顶层汇总基本一致。
 
 输出格式要求：
 只返回严格合法的 JSON 对象（不要输出多余解释），结构如下：
@@ -365,6 +369,7 @@ const CUSTOM_PREP_RECIPE_SYSTEM_PROMPT = `你是一位 IFBB Pro 备赛营养师�
   "carbsG": 60,
   "fatG": 4.5,
   "sodiumMg": 320,
+  "potassiumMg": 920,
   "items": [
     {
       "name": "鸡胸肉(生重)",
@@ -373,7 +378,8 @@ const CUSTOM_PREP_RECIPE_SYSTEM_PROMPT = `你是一位 IFBB Pro 备赛营养师�
       "proteinG": 46.2,
       "carbsG": 0,
       "fatG": 3.8,
-      "sodiumMg": 130
+      "sodiumMg": 130,
+      "potassiumMg": 660
     }
   ]
 }`;

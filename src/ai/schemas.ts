@@ -10,7 +10,8 @@ export const AiMealSubItemSchema = z.object({
   proteinG: num,
   carbsG: num,
   fatG: num,
-  sodiumMg: num.default(0)
+  sodiumMg: num.default(0),
+  potassiumMg: num.default(0)
 });
 
 export const AiMealResultSchema = z.object({
@@ -21,6 +22,7 @@ export const AiMealResultSchema = z.object({
   carbsG: num,
   fatG: num,
   sodiumMg: num.default(0),
+  potassiumMg: num.default(0),
   items: z.array(AiMealSubItemSchema).default([])
 });
 
@@ -41,6 +43,7 @@ export const AiCustomRecipeResultSchema = z.object({
   carbsG: num,
   fatG: num,
   sodiumMg: num.default(0),
+  potassiumMg: num.default(0),
   items: z.array(AiMealSubItemSchema).default([])
 });
 
