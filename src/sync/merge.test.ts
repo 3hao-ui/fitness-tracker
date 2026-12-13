@@ -5,7 +5,7 @@ import {
   stripLocalOnlyMealFields,
   toRemoteSyncRow
 } from './merge';
-import type { MealLog, WorkoutLog } from '../types/models';
+import type { BodyMeasurementLog, MealLog, WorkoutLog } from '../types/models';
 
 describe('LWW + Soft-Delete Incremental Merge', () => {
   const baseMeal: MealLog = {
@@ -152,5 +152,35 @@ describe('LWW + Soft-Delete Incremental Merge', () => {
     expect(restored.deletedAt).toBeNull();
     expect(restored.syncStatus).toBe('synced');
     expect(restored.title).toBe('番茄炒蛋');
+  });
+
+  it('strips localPhotos from BodyMeasurementLog on cloud push and preserves localPhotos on remote pull', () => {
+    const localMeasurement: BodyMeasurementLog = {
+      id: 'measure-2026-12-13',
+      date: '2026-12-13',
+      waistCm: 78,
+      neckCm: 38,
+      bodyFatPercent: 10.6,
+      localPhotos: { front: 'data:image/jpeg;base64,PRIVATE_FRONT_PHOTO' },
+      updatedAt: 1000,
+      deletedAt: null,
+      syncStatus: 'pending'
+    };
+
+    const remoteRow = toRemoteSyncRow(localMeasurement, 'user-uuid-3');
+    expect('localPhotos' in remoteRow.payload).toBe(false);
+    expect(remoteRow.payload.waistCm).toBe(78);
+
+    const newerRemote: BodyMeasurementLog = {
+      ...localMeasurement,
+      waistCm: 77.5,
+      localPhotos: undefined,
+      updatedAt: 2000,
+      syncStatus: 'synced'
+    };
+    const merged = mergeRemoteRecords([localMeasurement], [newerRemote]);
+    expect(merged.toUpsert).toHaveLength(1);
+    expect(merged.toUpsert[0].waistCm).toBe(77.5);
+    expect(merged.toUpsert[0].localPhotos?.front).toBe('data:image/jpeg;base64,PRIVATE_FRONT_PHOTO');
   });
 });

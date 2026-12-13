@@ -161,3 +161,26 @@ create policy "workout_templates_owner_all"
   to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- 8. body_measurements (numeric measurements only; localPhotos stripped client-side)
+create table if not exists public.body_measurements (
+  id text not null,
+  user_id uuid references auth.users(id) on delete cascade not null,
+  updated_at bigint not null,
+  deleted_at bigint,
+  payload jsonb not null,
+  primary key (user_id, id)
+);
+
+create index if not exists idx_body_measurements_user_updated
+  on public.body_measurements (user_id, updated_at);
+
+alter table public.body_measurements enable row level security;
+
+drop policy if exists "body_measurements_owner_all" on public.body_measurements;
+create policy "body_measurements_owner_all"
+  on public.body_measurements
+  for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);

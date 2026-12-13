@@ -15,11 +15,21 @@ import {
   Activity,
   BarChart3,
   Check,
+  ClipboardCheck,
+  Dumbbell,
+  Flame,
   Scale,
   TrendingDown,
-  TrendingUp
+  TrendingUp,
+  Trophy
 } from 'lucide-react';
-import { mealRepo, profileRepo, weightRepo, workoutRepo } from '../../db/database';
+import {
+  dailyStatusRepo,
+  mealRepo,
+  profileRepo,
+  weightRepo,
+  workoutRepo
+} from '../../db/database';
 import {
   computeWeightTrendSeries,
   estimateAdaptiveTdee,
@@ -27,8 +37,14 @@ import {
   type WeightTrendPoint
 } from '../../domain/adaptiveTdee';
 import { calculateBaseTdee, calculateBmr } from '../../domain/metabolism';
+import { buildWeeklyReviewReport } from '../../domain/weeklyReview';
 import type { UserProfile } from '../../types/models';
-import { formatShortDate, getRecentDates, shiftDateStr } from '../../utils/date';
+import {
+  formatShortDate,
+  getRecentDates,
+  getWeekDateRange,
+  shiftDateStr
+} from '../../utils/date';
 
 export interface TrendChartsCardProps {
   selectedDate: string;
@@ -121,9 +137,14 @@ function WeightTooltip({ active, payload }: WeightTooltipProps) {
   );
 }
 
+type TrendViewMode = '7d' | '30d' | 'report';
+
 export function TrendChartsCard({ selectedDate, profile }: TrendChartsCardProps) {
-  const [rangeDays, setRangeDays] = useState<7 | 30>(7);
+  const [viewMode, setViewMode] = useState<TrendViewMode>('7d');
   const [appliedAdaptiveNotice, setAppliedAdaptiveNotice] = useState(false);
+
+  const rangeDays: 7 | 30 = viewMode === '30d' ? 30 : 7;
+  const weekRange = useMemo(() => getWeekDateRange(selectedDate), [selectedDate]);
 
   const recentDates = useMemo(
     () => getRecentDates(selectedDate, rangeDays),
@@ -135,6 +156,11 @@ export function TrendChartsCard({ selectedDate, profile }: TrendChartsCardProps)
 
   const meals =
     useLiveQuery(() => mealRepo.listRange(startDate, endDate), [startDate, endDate]) ?? [];
+  const weekMeals =
+    useLiveQuery(
+      () => mealRepo.listRange(weekRange.weekStart, weekRange.weekEnd),
+      [weekRange.weekStart, weekRange.weekEnd]
+    ) ?? [];
   const adaptiveMeals =
     useLiveQuery(
       () => mealRepo.listRange(adaptiveStartDate, selectedDate),
@@ -142,6 +168,12 @@ export function TrendChartsCard({ selectedDate, profile }: TrendChartsCardProps)
     ) ?? [];
   const workouts =
     useLiveQuery(() => workoutRepo.listRange(startDate, endDate), [startDate, endDate]) ?? [];
+  const allWorkouts = useLiveQuery(() => workoutRepo.listAllActive(), []) ?? [];
+  const weekStatuses =
+    useLiveQuery(
+      () => dailyStatusRepo.listRange(weekRange.weekStart, weekRange.weekEnd),
+      [weekRange.weekStart, weekRange.weekEnd]
+    ) ?? [];
   const allRecentWeights = useLiveQuery(() => weightRepo.listRecent(30), []) ?? [];
 
   const baseTdee = useMemo(
@@ -211,6 +243,20 @@ export function TrendChartsCard({ selectedDate, profile }: TrendChartsCardProps)
     });
   }, [profile, adaptiveMeals, allRecentWeights, adaptiveStartDate, selectedDate]);
 
+  const weeklyReport = useMemo(
+    () =>
+      buildWeeklyReviewReport({
+        weekStart: weekRange.weekStart,
+        weekEnd: weekRange.weekEnd,
+        profile,
+        weekMeals,
+        allWorkoutsUpToWeekEnd: allWorkouts,
+        recentWeights: allRecentWeights,
+        weekStatuses
+      }),
+    [weekRange.weekStart, weekRange.weekEnd, profile, weekMeals, allWorkouts, allRecentWeights, weekStatuses]
+  );
+
   const canApplyAdaptiveTarget =
     adaptiveEval.ready &&
     adaptiveEval.suggestedTargetCalories !== null &&
@@ -257,9 +303,9 @@ export function TrendChartsCard({ selectedDate, profile }: TrendChartsCardProps)
         <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-medium">
           <button
             type="button"
-            onClick={() => setRangeDays(7)}
-            className={`rounded-lg px-3 py-1.5 transition cursor-pointer ${
-              rangeDays === 7
+            onClick={() => setViewMode('7d')}
+            className={`rounded-lg px-2.5 sm:px-3 py-1.5 transition cursor-pointer ${
+              viewMode === '7d'
                 ? 'bg-white text-emerald-700 shadow-sm font-semibold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
@@ -268,17 +314,148 @@ export function TrendChartsCard({ selectedDate, profile }: TrendChartsCardProps)
           </button>
           <button
             type="button"
-            onClick={() => setRangeDays(30)}
-            className={`rounded-lg px-3 py-1.5 transition cursor-pointer ${
-              rangeDays === 30
+            onClick={() => setViewMode('30d')}
+            className={`rounded-lg px-2.5 sm:px-3 py-1.5 transition cursor-pointer ${
+              viewMode === '30d'
                 ? 'bg-white text-emerald-700 shadow-sm font-semibold'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             近 30 天
           </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('report')}
+            className={`inline-flex items-center gap-1 rounded-lg px-2.5 sm:px-3 py-1.5 transition cursor-pointer ${
+              viewMode === 'report'
+                ? 'bg-white text-indigo-700 shadow-sm font-semibold'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <ClipboardCheck className="h-3.5 w-3.5" />
+            <span>本周战报</span>
+          </button>
         </div>
       </div>
+
+      {viewMode === 'report' ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-indigo-50/70 border border-indigo-200/70 px-3.5 py-2.5">
+            <div className="text-xs font-bold text-indigo-900 tabular-nums">
+              📋 本周训练与营养复盘战报（周一~周日 {weekRange.label}）
+            </div>
+            {weeklyReport.avgSleepHours !== null && (
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 tabular-nums">
+                周均睡眠 {weeklyReport.avgSleepHours} h
+              </span>
+            )}
+          </div>
+
+          {/* 4 Core Weekly KPI Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 tabular-nums">
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 space-y-1">
+              <div className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                <Flame className="h-3.5 w-3.5 text-emerald-600" />
+                日均摄入热量
+              </div>
+              <div className="text-lg font-extrabold text-slate-900">
+                {weeklyReport.avgIntakeCalories}{' '}
+                <span className="text-xs font-normal text-slate-500">kcal</span>
+              </div>
+              <div className="text-[11px] text-slate-500">
+                已记 {weeklyReport.loggedMealDays}/7 天 · 目标 {profile.targetCalories}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 space-y-1">
+              <div className="text-[11px] font-medium text-slate-500">蛋白质 & 合成脉冲</div>
+              <div className="text-lg font-extrabold text-emerald-700">
+                {weeklyReport.avgProteinG}{' '}
+                <span className="text-xs font-normal text-slate-500">g/天</span>
+              </div>
+              <div className="text-[11px] text-slate-500">
+                达标 {weeklyReport.proteinGoalHitDays} 天 · {weeklyReport.totalMpsPulses} 次合成脉冲 · 纤 {weeklyReport.avgFiberG}g
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 space-y-1">
+              <div className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                <Scale className="h-3.5 w-3.5 text-sky-600" />
+                趋势体重周变化
+              </div>
+              <div className="text-lg font-extrabold text-slate-900">
+                {weeklyReport.weightRateEval
+                  ? `${weeklyReport.weightRateEval.weeklyChangeKg > 0 ? '+' : ''}${weeklyReport.weightRateEval.weeklyChangeKg.toFixed(2)} kg`
+                  : '待累积'}
+              </div>
+              <div className="text-[11px] text-slate-500 truncate">
+                {weeklyReport.weightRateEval
+                  ? weeklyReport.weightRateEval.badgeText
+                  : '跨度 ≥4 天体重自动评估'}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200/80 bg-violet-50/60 p-3 space-y-1">
+              <div className="inline-flex items-center gap-1 text-[11px] font-medium text-violet-700">
+                <Dumbbell className="h-3.5 w-3.5 text-violet-600" />
+                本周撸铁 & PR 突破
+              </div>
+              <div className="text-lg font-extrabold text-violet-900">
+                {weeklyReport.totalStrengthVolumeKg}{' '}
+                <span className="text-xs font-normal text-violet-700">kg</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-violet-700">
+                <span>
+                  力量 {weeklyReport.strengthSessionsCount} 次 · 有氧 {weeklyReport.cardioMinutes} 分
+                </span>
+                {weeklyReport.weeklyPrCount > 0 && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                    <Trophy className="h-2.5 w-2.5" />
+                    {weeklyReport.weeklyPrCount} PR
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Weekly Muscle Group Balance Strip */}
+          <div className="rounded-xl border border-slate-200/80 bg-white p-3 space-y-2">
+            <div className="text-xs font-bold text-slate-800">肌群容量完成度（10~20 有效组/周）</div>
+            <div className="flex flex-wrap gap-1.5">
+              {weeklyReport.muscleSummaries.map((m) => (
+                <span
+                  key={m.muscleGroup}
+                  className={`rounded-lg border px-2 py-1 text-[11px] font-semibold tabular-nums ${
+                    m.status === 'optimal'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : m.status === 'overreaching'
+                        ? 'border-amber-200 bg-amber-50 text-amber-800'
+                        : m.status === 'building'
+                          ? 'border-violet-200 bg-violet-50 text-violet-800'
+                          : 'border-slate-200 bg-slate-50 text-slate-500'
+                  }`}
+                >
+                  {m.muscleGroup} {m.effectiveSets}组
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Next-Week Actionable Recommendations */}
+          <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3 space-y-1.5">
+            <div className="text-xs font-bold text-emerald-900">下周优化行动清单</div>
+            <ul className="space-y-1 text-xs text-slate-700 leading-relaxed">
+              {weeklyReport.actionItems.map((item, idx) => (
+                <li key={idx} className="flex items-start gap-1.5">
+                  <span className="font-bold text-emerald-600">•</span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      ) : (
+        <>
 
       {/* Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -509,6 +686,8 @@ export function TrendChartsCard({ selectedDate, profile }: TrendChartsCardProps)
           </p>
         )}
       </div>
+        </>
+      )}
     </section>
   );
 }

@@ -27,13 +27,20 @@ export function mergeRemoteRecords<T extends SyncMeta>(
         local && 'localPhotoDataUrl' in local
           ? (local as unknown as Partial<MealLog>).localPhotoDataUrl
           : undefined;
+      const localPhotos =
+        local && 'localPhotos' in local
+          ? (local as unknown as { localPhotos?: Record<string, string> }).localPhotos
+          : undefined;
 
       const preservedThumb =
         typeof localPhoto === 'string' ? { localPhotoDataUrl: localPhoto } : {};
+      const preservedPhotos =
+        localPhotos && typeof localPhotos === 'object' ? { localPhotos } : {};
 
       toUpsert.push({
         ...remote,
         ...preservedThumb,
+        ...preservedPhotos,
         syncStatus: 'synced'
       });
     }
@@ -45,17 +52,18 @@ export function mergeRemoteRecords<T extends SyncMeta>(
 export function toRemoteSyncRow<T extends SyncMeta>(
   record: T,
   userId: string
-): RemoteSyncRow<Omit<T, 'syncStatus' | 'localPhotoDataUrl'>> {
+): RemoteSyncRow<Omit<T, 'syncStatus' | 'localPhotoDataUrl' | 'localPhotos'>> {
   const clean: Record<string, unknown> = { ...(record as unknown as Record<string, unknown>) };
   delete clean.syncStatus;
   delete clean.localPhotoDataUrl;
+  delete clean.localPhotos;
 
   return {
     id: record.id,
     user_id: userId,
     updated_at: record.updatedAt,
     deleted_at: record.deletedAt,
-    payload: clean as Omit<T, 'syncStatus' | 'localPhotoDataUrl'>
+    payload: clean as Omit<T, 'syncStatus' | 'localPhotoDataUrl' | 'localPhotos'>
   };
 }
 

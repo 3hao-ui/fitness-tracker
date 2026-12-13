@@ -134,6 +134,26 @@ export interface WeightLog extends SyncMeta {
   note?: string;
 }
 
+export type PhysiquePose = 'front' | 'side' | 'back';
+
+export interface BodyMeasurementLog extends SyncMeta {
+  date: string; // YYYY-MM-DD
+  weightKg?: number;
+  waistCm: number;
+  neckCm: number;
+  hipCm?: number;
+  chestCm?: number;
+  armCm?: number;
+  thighCm?: number;
+  bodyFatPercent?: number;
+  leanMassKg?: number;
+  ffmi?: number;
+  normalizedFfmi?: number;
+  note?: string;
+  // Local-only compressed progress photos (strictly stripped before cloud sync)
+  localPhotos?: Partial<Record<PhysiquePose, string>>;
+}
+
 export type RecoveryReadiness = 'fresh' | 'normal' | 'fatigued';
 
 export interface DailyStatusLog extends SyncMeta {

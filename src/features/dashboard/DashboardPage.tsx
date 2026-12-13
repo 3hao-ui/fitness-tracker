@@ -33,6 +33,7 @@ import type {
   WorkoutTimingTag
 } from '../../types/models';
 import { formatDisplayDate, getTodayDateStr, shiftDateStr } from '../../utils/date';
+import { BodyCompositionCard } from './BodyCompositionCard';
 import { RecoveryAndSupplementsPanel } from './RecoveryAndSupplementsPanel';
 import { TrendChartsCard } from './TrendChartsCard';
 
@@ -928,8 +929,11 @@ export function DashboardPage({
         </button>
       </section>
 
-      {/* 5. Trend Charts */}
+      {/* 5. Trend Charts & Weekly Review */}
       <TrendChartsCard selectedDate={selectedDate} profile={profile} />
+
+      {/* 5.5. Collapsible Body Measurements, US Navy BF%/FFMI & Local Progress Photos */}
+      <BodyCompositionCard selectedDate={selectedDate} profile={profile} />
 
       {/* 6. Today's Timeline Card */}
       <section className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-4 sm:p-5 space-y-6">

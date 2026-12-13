@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { db } from './database';
 import type {
+  BodyMeasurementLog,
   DailyStatusLog,
   FavoriteFood,
   MealLog,
@@ -19,7 +20,8 @@ const BackupPayloadSchema = z.object({
   workoutLogs: z.array(z.record(z.unknown())),
   weightLogs: z.array(z.record(z.unknown())),
   dailyStatus: z.array(z.record(z.unknown())).optional().default([]),
-  workoutTemplates: z.array(z.record(z.unknown())).optional().default([])
+  workoutTemplates: z.array(z.record(z.unknown())).optional().default([]),
+  bodyMeasurements: z.array(z.record(z.unknown())).optional().default([])
 });
 
 export async function exportBackupJson(): Promise<string> {
@@ -32,7 +34,8 @@ export async function exportBackupJson(): Promise<string> {
     workoutLogs: await db.workoutLogs.toArray(),
     weightLogs: await db.weightLogs.toArray(),
     dailyStatus: await db.dailyStatus.toArray(),
-    workoutTemplates: await db.workoutTemplates.toArray()
+    workoutTemplates: await db.workoutTemplates.toArray(),
+    bodyMeasurements: await db.bodyMeasurements.toArray()
   };
   return JSON.stringify(payload, null, 2);
 }
@@ -50,7 +53,8 @@ export async function importBackupJson(jsonText: string): Promise<void> {
       db.workoutLogs,
       db.weightLogs,
       db.dailyStatus,
-      db.workoutTemplates
+      db.workoutTemplates,
+      db.bodyMeasurements
     ],
     async () => {
       if (parsed.userProfile.length > 0) {
@@ -74,6 +78,11 @@ export async function importBackupJson(jsonText: string): Promise<void> {
       if (parsed.workoutTemplates.length > 0) {
         await db.workoutTemplates.bulkPut(
           parsed.workoutTemplates as unknown as WorkoutTemplate[]
+        );
+      }
+      if (parsed.bodyMeasurements.length > 0) {
+        await db.bodyMeasurements.bulkPut(
+          parsed.bodyMeasurements as unknown as BodyMeasurementLog[]
         );
       }
     }

@@ -3,10 +3,12 @@ import type { WorkoutLog } from '../types/models';
 import { getWeekDateRange } from '../utils/date';
 import {
   buildExerciseHistoryMap,
+  buildExerciseProgressSeries,
   calculateHeartRateZones,
   estimateOneRepMaxKg,
   evaluateSetPr,
   inferExerciseMuscleGroup,
+  listTrainedExerciseNames,
   recommendDefaultRestSeconds,
   summarizeWeeklyMuscleSets
 } from './workoutAnalytics';
@@ -210,5 +212,48 @@ describe('workoutAnalytics domain engine', () => {
     // 2026-12-07 is Monday -> same week
     expect(getWeekDateRange('2026-12-07').weekStart).toBe('2026-12-07');
     expect(getWeekDateRange('2026-12-07').weekEnd).toBe('2026-12-13');
+  });
+
+  it('builds chronological per-exercise 1RM & tonnage progress series and lists trained exercise names', () => {
+    const workouts: WorkoutLog[] = [
+      makeStrengthWorkout('w1', '2026-12-01', 1, [
+        {
+          name: '平板杠铃卧推',
+          muscleGroup: '胸部',
+          sets: [
+            { weightKg: 40, reps: 10, setType: 'warmup' },
+            { weightKg: 60, reps: 8, setType: 'working' },
+            { weightKg: 60, reps: 8, setType: 'working' }
+          ]
+        }
+      ]),
+      makeStrengthWorkout('w2', '2026-12-08', 2, [
+        {
+          name: '平板杠铃卧推',
+          muscleGroup: '胸部',
+          sets: [
+            { weightKg: 65, reps: 8, setType: 'working' },
+            { weightKg: 65, reps: 8, setType: 'working' }
+          ]
+        },
+        {
+          name: '杠铃深蹲',
+          muscleGroup: '腿臀',
+          sets: [{ weightKg: 90, reps: 5, setType: 'working' }]
+        }
+      ])
+    ];
+
+    const series = buildExerciseProgressSeries(workouts, '平板杠铃卧推');
+    expect(series).toHaveLength(2);
+    expect(series[0].date).toBe('2026-12-01');
+    expect(series[0].sessionVolumeKg).toBe(960); // excludes 40x10 warmup
+    expect(series[1].bestWeightKg).toBe(65);
+    expect(series[1].bestEstimated1RmKg).toBe(82.3);
+    expect(series[1].topSetText).toBe('65kg×8');
+
+    const names = listTrainedExerciseNames(workouts);
+    expect(names[0]).toBe('平板杠铃卧推');
+    expect(names).toContain('杠铃深蹲');
   });
 });

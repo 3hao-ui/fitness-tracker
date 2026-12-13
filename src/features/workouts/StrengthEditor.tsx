@@ -35,6 +35,7 @@ import {
 import { applyActiveDeloadToExercises } from '../../domain/recoveryCoach';
 import {
   buildExerciseHistoryMap,
+  buildExerciseProgressSeries,
   evaluateSetPr,
   normalizeExerciseKey,
   recommendDefaultRestSeconds
@@ -42,6 +43,7 @@ import {
 import { hasValidAiKey, useSettingsStore } from '../../settings/settingsStore';
 import type { StrengthExerciseLog, StrengthSet, WorkoutLog } from '../../types/models';
 import { formatShortDate } from '../../utils/date';
+import { ExerciseProgressChart } from './ExerciseProgressChart';
 import { RestTimerFloatingBar, type ActiveRestTimer } from './RestTimerFloatingBar';
 import {
   WorkoutTemplateBar,
@@ -106,6 +108,7 @@ export function StrengthEditor({
   const [restPreference, setRestPreference] = useState<RestPreference>('auto');
   const [restTimer, setRestTimer] = useState<ActiveRestTimer | null>(null);
   const [deloadMode, setDeloadMode] = useState(false);
+  const [expandedChartIds, setExpandedChartIds] = useState<Record<string, boolean>>({});
 
   // Save custom template inline state
   const [showSaveTemplateBox, setShowSaveTemplateBox] = useState(false);
@@ -997,16 +1000,45 @@ export function StrengthEditor({
                       </span>
                     )}
 
-                    {hasWeightedWorking && (
-                      <button
-                        type="button"
-                        onClick={() => handleProgressiveOverloadBump(exercise.localId, 2.5)}
-                        className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white transition cursor-pointer tabular-nums"
-                      >
-                        +2.5kg 超负荷
-                      </button>
-                    )}
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      {history && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedChartIds((prev) => ({
+                              ...prev,
+                              [exercise.localId]: !prev[exercise.localId]
+                            }))
+                          }
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                            expandedChartIds[exercise.localId]
+                              ? 'bg-violet-600 border-violet-600 text-white'
+                              : 'bg-white border-violet-200 text-violet-700 hover:bg-violet-50'
+                          }`}
+                        >
+                          <TrendingUp className="h-3 w-3" />
+                          {expandedChartIds[exercise.localId] ? '收起曲线' : '力量曲线'}
+                        </button>
+                      )}
+
+                      {hasWeightedWorking && (
+                        <button
+                          type="button"
+                          onClick={() => handleProgressiveOverloadBump(exercise.localId, 2.5)}
+                          className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white transition cursor-pointer tabular-nums"
+                        >
+                          +2.5kg 超负荷
+                        </button>
+                      )}
+                    </div>
                   </div>
+                )}
+
+                {history && expandedChartIds[exercise.localId] && (
+                  <ExerciseProgressChart
+                    exerciseName={exercise.name}
+                    points={buildExerciseProgressSeries(allWorkouts, exercise.name)}
+                  />
                 )}
 
                 {/* Sets Table */}

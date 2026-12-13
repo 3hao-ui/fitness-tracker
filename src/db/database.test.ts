@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  bodyMeasurementRepo,
   chatRepo,
   dailyStatusRepo,
   db,
@@ -442,5 +443,42 @@ describe('Local-First Dexie Database & JSON Backup', () => {
 
     const range = await dailyStatusRepo.listRange('2026-12-10', '2026-12-13');
     expect(range).toHaveLength(1);
+  });
+
+  it('upserts, backs up, removes pose photo, and soft-deletes bodyMeasurementRepo entries', async () => {
+    const saved = await bodyMeasurementRepo.upsertByDate('2026-12-13', {
+      weightKg: 74.5,
+      waistCm: 78,
+      neckCm: 38,
+      bodyFatPercent: 10.6,
+      leanMassKg: 66.6,
+      ffmi: 21.0,
+      normalizedFfmi: 21.1,
+      localPhotos: { front: 'data:image/jpeg;base64,FRONT_1' }
+    });
+    expect(saved.id).toBe('measure-2026-12-13');
+
+    // Updating measurements without passing localPhotos preserves existing localPhotos
+    const updated = await bodyMeasurementRepo.upsertByDate('2026-12-13', {
+      weightKg: 74.2,
+      waistCm: 77.5,
+      neckCm: 38
+    });
+    expect(updated.localPhotos?.front).toBe('data:image/jpeg;base64,FRONT_1');
+
+    const backupJson = await exportBackupJson();
+    await db.delete();
+    await db.open();
+    await importBackupJson(backupJson);
+
+    const restored = await bodyMeasurementRepo.getByDate('2026-12-13');
+    expect(restored?.waistCm).toBe(77.5);
+    expect(restored?.localPhotos?.front).toBe('data:image/jpeg;base64,FRONT_1');
+
+    await bodyMeasurementRepo.removePosePhoto('2026-12-13', 'front');
+    expect((await bodyMeasurementRepo.getByDate('2026-12-13'))?.localPhotos).toBeUndefined();
+
+    await bodyMeasurementRepo.softDelete(saved.id);
+    expect(await bodyMeasurementRepo.listAllActive()).toHaveLength(0);
   });
 });

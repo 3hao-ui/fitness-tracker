@@ -1,9 +1,20 @@
 import type { StrengthSet, WorkoutLog } from '../types/models';
+import { formatShortDate } from '../utils/date';
 import {
   MUSCLE_GROUPS,
   PRESET_STRENGTH_EXERCISES,
   type MuscleGroup
 } from './presetWorkouts';
+
+export interface ExerciseProgressPoint {
+  date: string;
+  label: string;
+  bestWeightKg: number;
+  bestEstimated1RmKg: number;
+  sessionVolumeKg: number;
+  workingSetsCount: number;
+  topSetText: string;
+}
 
 export interface ExerciseHistorySnapshot {
   exerciseName: string;
@@ -328,4 +339,109 @@ export function calculateHeartRateZones(age: number): HeartRateZoneGuide {
     zone2MaxBpm: Math.round(hrMax * 0.7),
     muscleSparingCapBpm: Math.round(hrMax * 0.75)
   };
+}
+
+export function buildExerciseProgressSeries(
+  workouts: WorkoutLog[],
+  exerciseName: string
+): ExerciseProgressPoint[] {
+  const targetKey = normalizeExerciseKey(exerciseName);
+  if (!targetKey) return [];
+
+  const activeStrength = workouts
+    .filter((w) => w.deletedAt === null && w.category === 'strength')
+    .slice()
+    .sort((a, b) => a.date.localeCompare(b.date) || a.updatedAt - b.updatedAt);
+
+  const byDate = new Map<
+    string,
+    {
+      bestWeightKg: number;
+      bestEstimated1RmKg: number;
+      sessionVolumeKg: number;
+      workingSetsCount: number;
+      topWeightKg: number;
+      topReps: number;
+    }
+  >();
+
+  for (const workout of activeStrength) {
+    for (const ex of workout.exercises) {
+      if (normalizeExerciseKey(ex.name) !== targetKey) continue;
+      const workingSets = ex.sets.filter((s) => s.setType !== 'warmup' && s.reps > 0);
+      if (workingSets.length === 0) continue;
+
+      const acc = byDate.get(workout.date) ?? {
+        bestWeightKg: 0,
+        bestEstimated1RmKg: 0,
+        sessionVolumeKg: 0,
+        workingSetsCount: 0,
+        topWeightKg: 0,
+        topReps: 0
+      };
+
+      for (const set of workingSets) {
+        const weight = Math.max(0, set.weightKg);
+        const reps = Math.max(1, Math.round(set.reps));
+        const e1rm = estimateOneRepMaxKg(weight, reps);
+
+        acc.sessionVolumeKg += weight * reps;
+        acc.workingSetsCount += 1;
+
+        if (weight > acc.bestWeightKg) {
+          acc.bestWeightKg = weight;
+        }
+        if (
+          e1rm > acc.bestEstimated1RmKg ||
+          (e1rm === acc.bestEstimated1RmKg && weight === 0 && reps > acc.topReps)
+        ) {
+          acc.bestEstimated1RmKg = e1rm;
+          acc.topWeightKg = weight;
+          acc.topReps = reps;
+        }
+      }
+
+      byDate.set(workout.date, acc);
+    }
+  }
+
+  return Array.from(byDate.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, agg]) => ({
+      date,
+      label: formatShortDate(date),
+      bestWeightKg: Math.round(agg.bestWeightKg * 10) / 10,
+      bestEstimated1RmKg: Math.round(agg.bestEstimated1RmKg * 10) / 10,
+      sessionVolumeKg: Math.round(agg.sessionVolumeKg),
+      workingSetsCount: agg.workingSetsCount,
+      topSetText:
+        agg.topWeightKg > 0 ? `${agg.topWeightKg}kg×${agg.topReps}` : `自重×${agg.topReps}`
+    }));
+}
+
+export function listTrainedExerciseNames(workouts: WorkoutLog[]): string[] {
+  const stats = new Map<string, { displayName: string; sessions: number; lastDate: string }>();
+
+  for (const workout of workouts) {
+    if (workout.deletedAt !== null || workout.category !== 'strength') continue;
+    const seenInWorkout = new Set<string>();
+    for (const ex of workout.exercises) {
+      const key = normalizeExerciseKey(ex.name);
+      if (!key || seenInWorkout.has(key)) continue;
+      const hasWorking = ex.sets.some((s) => s.setType !== 'warmup' && s.reps > 0);
+      if (!hasWorking) continue;
+      seenInWorkout.add(key);
+
+      const prev = stats.get(key);
+      stats.set(key, {
+        displayName: ex.name.trim(),
+        sessions: (prev?.sessions ?? 0) + 1,
+        lastDate: prev && prev.lastDate > workout.date ? prev.lastDate : workout.date
+      });
+    }
+  }
+
+  return Array.from(stats.values())
+    .sort((a, b) => b.sessions - a.sessions || b.lastDate.localeCompare(a.lastDate))
+    .map((item) => item.displayName);
 }

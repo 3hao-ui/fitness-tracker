@@ -1,10 +1,12 @@
 import Dexie, { type Table } from 'dexie';
 import type {
+  BodyMeasurementLog,
   CarbDayType,
   ChatMessage,
   DailyStatusLog,
   FavoriteFood,
   MealLog,
+  PhysiquePose,
   SyncMeta,
   UserProfile,
   WeightLog,
@@ -20,6 +22,7 @@ export class FitnessLocalDatabase extends Dexie {
   weightLogs!: Table<WeightLog, string>;
   dailyStatus!: Table<DailyStatusLog, string>;
   workoutTemplates!: Table<WorkoutTemplate, string>;
+  bodyMeasurements!: Table<BodyMeasurementLog, string>;
   chatMessages!: Table<ChatMessage, string>;
 
   constructor() {
@@ -49,6 +52,17 @@ export class FitnessLocalDatabase extends Dexie {
       weightLogs: 'id, date, updatedAt, syncStatus',
       dailyStatus: 'id, date, updatedAt, syncStatus',
       workoutTemplates: 'id, updatedAt, syncStatus',
+      chatMessages: 'id, createdAt'
+    });
+    this.version(4).stores({
+      userProfile: 'id, updatedAt, syncStatus',
+      mealLogs: 'id, date, updatedAt, syncStatus',
+      favoriteFoods: 'id, updatedAt, syncStatus',
+      workoutLogs: 'id, date, updatedAt, syncStatus',
+      weightLogs: 'id, date, updatedAt, syncStatus',
+      dailyStatus: 'id, date, updatedAt, syncStatus',
+      workoutTemplates: 'id, updatedAt, syncStatus',
+      bodyMeasurements: 'id, date, updatedAt, syncStatus',
       chatMessages: 'id, createdAt'
     });
   }
@@ -292,6 +306,72 @@ export const dailyStatusRepo = {
   },
   async setCarbDayType(date: string, carbDayType: CarbDayType): Promise<DailyStatusLog> {
     return this.patchByDate(date, { carbDayType });
+  }
+};
+
+export const bodyMeasurementRepo = {
+  async getByDate(date: string): Promise<BodyMeasurementLog | undefined> {
+    const fixedId = `measure-${date}`;
+    const byId = await db.bodyMeasurements.get(fixedId);
+    if (byId && byId.deletedAt === null) {
+      return byId;
+    }
+    const rows = await db.bodyMeasurements.where('date').equals(date).toArray();
+    return rows.find((r) => r.deletedAt === null);
+  },
+  async listAllActive(): Promise<BodyMeasurementLog[]> {
+    const rows = await db.bodyMeasurements.toArray();
+    return rows
+      .filter((r) => r.deletedAt === null)
+      .sort((a, b) => a.date.localeCompare(b.date));
+  },
+  async upsertByDate(
+    date: string,
+    data: Omit<BodyMeasurementLog, keyof SyncMeta | 'date'>
+  ): Promise<BodyMeasurementLog> {
+    const existing = await this.getByDate(date);
+    const mergedPhotos =
+      data.localPhotos !== undefined
+        ? { ...(existing?.localPhotos ?? {}), ...data.localPhotos }
+        : existing?.localPhotos;
+
+    const record: BodyMeasurementLog = {
+      ...existing,
+      ...data,
+      localPhotos: mergedPhotos,
+      id: existing?.id ?? `measure-${date}`,
+      date,
+      updatedAt: Date.now(),
+      deletedAt: null,
+      syncStatus: 'pending'
+    };
+    await db.bodyMeasurements.put(record);
+    return record;
+  },
+  async removePosePhoto(date: string, pose: PhysiquePose): Promise<void> {
+    const existing = await this.getByDate(date);
+    if (!existing?.localPhotos?.[pose]) return;
+    const nextPhotos = { ...existing.localPhotos };
+    delete nextPhotos[pose];
+    const hasAny = Object.keys(nextPhotos).length > 0;
+    await db.bodyMeasurements.put({
+      ...existing,
+      localPhotos: hasAny ? nextPhotos : undefined,
+      updatedAt: Date.now(),
+      syncStatus: 'pending'
+    });
+  },
+  async softDelete(id: string): Promise<void> {
+    const existing = await db.bodyMeasurements.get(id);
+    if (!existing) return;
+    const now = Date.now();
+    await db.bodyMeasurements.put({
+      ...existing,
+      localPhotos: undefined,
+      updatedAt: now,
+      deletedAt: now,
+      syncStatus: 'pending'
+    });
   }
 };
 

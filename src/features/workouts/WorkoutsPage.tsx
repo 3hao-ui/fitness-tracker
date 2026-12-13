@@ -4,12 +4,15 @@ import {
   Activity,
   Calendar,
   Check,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Copy,
   Dumbbell,
   Flame,
   Search,
   Trash2,
+  TrendingUp,
   Watch,
   X
 } from 'lucide-react';
@@ -28,8 +31,13 @@ import {
   type MuscleGroup,
   type PresetCardioWorkout
 } from '../../domain/presetWorkouts';
+import {
+  buildExerciseProgressSeries,
+  listTrainedExerciseNames
+} from '../../domain/workoutAnalytics';
 import type { StrengthExerciseLog, UserProfile, WorkoutLog } from '../../types/models';
 import { formatDisplayDate } from '../../utils/date';
+import { ExerciseProgressChart } from './ExerciseProgressChart';
 import { StrengthEditor } from './StrengthEditor';
 import { WeeklyMuscleVolumeCard } from './WeeklyMuscleVolumeCard';
 import { Zone2HeartRateCard } from './Zone2HeartRateCard';
@@ -70,6 +78,8 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
     workout: WorkoutLog;
     nonce: number;
   } | null>(null);
+  const [showProgressExplorer, setShowProgressExplorer] = useState(false);
+  const [selectedProgressExercise, setSelectedProgressExercise] = useState<string>('');
 
   // Cardio panel state
   const [cardioSearch, setCardioSearch] = useState('');
@@ -89,6 +99,25 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
 
   const dailyWorkouts =
     useLiveQuery(() => workoutRepo.listByDate(selectedDate), [selectedDate]) ?? [];
+  const allWorkouts = useLiveQuery(() => workoutRepo.listAllActive(), []) ?? [];
+
+  const trainedExerciseNames = useMemo(
+    () => listTrainedExerciseNames(allWorkouts),
+    [allWorkouts]
+  );
+
+  const activeProgressExercise =
+    selectedProgressExercise && trainedExerciseNames.includes(selectedProgressExercise)
+      ? selectedProgressExercise
+      : (trainedExerciseNames[0] ?? '');
+
+  const activeProgressSeries = useMemo(
+    () =>
+      activeProgressExercise
+        ? buildExerciseProgressSeries(allWorkouts, activeProgressExercise)
+        : [],
+    [allWorkouts, activeProgressExercise]
+  );
 
   const totalBurnedToday = useMemo(
     () => Math.round(dailyWorkouts.reduce((sum, w) => sum + w.caloriesBurned, 0)),
@@ -538,14 +567,85 @@ export function WorkoutsPage({ selectedDate, profile, onNavigate }: WorkoutsPage
 
       {/* Strength Training Panel */}
       {mode === 'strength' && (
-        <StrengthEditor
-          selectedDate={selectedDate}
-          weightKg={profile.weightKg}
-          externalMuscleFilter={externalMuscleFilter}
-          draftToLoad={draftToLoad}
-          onSaved={showToast}
-          onOpenSettings={() => onNavigate('coach', 'settings')}
-        />
+        <div className="space-y-4">
+          {/* Upgrade 6B: Collapsible Per-Exercise Strength Progression Browser */}
+          {trainedExerciseNames.length > 0 && (
+            <section className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-50 text-violet-600 shrink-0">
+                    <TrendingUp className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-xs sm:text-sm font-bold text-slate-900">
+                      单动作历史力量成长曲线
+                    </h2>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      已追踪 {trainedExerciseNames.length} 个动作的 1RM、最高重量与单次容量趋势
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowProgressExplorer((prev) => !prev)}
+                  className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-violet-200 bg-violet-50/70 hover:bg-violet-100 px-3 py-1.5 text-xs font-semibold text-violet-700 transition cursor-pointer"
+                >
+                  {showProgressExplorer ? (
+                    <>
+                      <span>收起曲线</span>
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    </>
+                  ) : (
+                    <>
+                      <span>展开查看</span>
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {showProgressExplorer && (
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
+                    {trainedExerciseNames.map((name) => {
+                      const active = activeProgressExercise === name;
+                      return (
+                        <button
+                          key={name}
+                          type="button"
+                          onClick={() => setSelectedProgressExercise(name)}
+                          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition cursor-pointer ${
+                            active
+                              ? 'bg-violet-600 text-white shadow-sm'
+                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                          }`}
+                        >
+                          {name}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {activeProgressExercise && (
+                    <ExerciseProgressChart
+                      exerciseName={activeProgressExercise}
+                      points={activeProgressSeries}
+                    />
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+
+          <StrengthEditor
+            selectedDate={selectedDate}
+            weightKg={profile.weightKg}
+            externalMuscleFilter={externalMuscleFilter}
+            draftToLoad={draftToLoad}
+            onSaved={showToast}
+            onOpenSettings={() => onNavigate('coach', 'settings')}
+          />
+        </div>
       )}
 
       {/* Bottom Section: Daily Logged Workouts List */}

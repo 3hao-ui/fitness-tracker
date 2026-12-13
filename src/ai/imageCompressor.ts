@@ -63,3 +63,21 @@ export async function compressImageFile(
 
   return compressDataUrl(dataUrl);
 }
+
+export async function compressPhysiquePhotoFile(file: File | Blob): Promise<string> {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('读取形体照片失败'));
+    reader.readAsDataURL(file);
+  });
+
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error('解析形体照片格式失败'));
+    el.src = dataUrl;
+  });
+
+  return resizeImageElement(img, 720, 0.72);
+}
