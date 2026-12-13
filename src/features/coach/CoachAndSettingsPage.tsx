@@ -14,10 +14,17 @@ import {
   User as UserIcon
 } from 'lucide-react';
 import { askNutritionCoach } from '../../ai/aiClient';
-import { chatRepo, mealRepo, profileRepo, workoutRepo } from '../../db/database';
+import {
+  chatRepo,
+  dailyStatusRepo,
+  mealRepo,
+  profileRepo,
+  workoutRepo
+} from '../../db/database';
+import { DEFAULT_TARGET_WATER_ML } from '../../domain/carbCycle';
 import { DEFAULT_TARGET_SODIUM_MG, summarizeDailyEnergy } from '../../domain/energy';
 import { hasValidAiKey, useSettingsStore } from '../../settings/settingsStore';
-import type { RecommendedGoals, UserProfile } from '../../types/models';
+import type { CarbDayType, RecommendedGoals, UserProfile } from '../../types/models';
 import { formatDisplayDate, getTodayDateStr } from '../../utils/date';
 import { SettingsPanel } from './SettingsPanel';
 
@@ -59,11 +66,14 @@ export function CoachAndSettingsPage({
     useLiveQuery(() => mealRepo.listByDate(selectedDate), [selectedDate]) ?? [];
   const dailyWorkouts =
     useLiveQuery(() => workoutRepo.listByDate(selectedDate), [selectedDate]) ?? [];
+  const dailyStatus = useLiveQuery(() => dailyStatusRepo.getByDate(selectedDate), [selectedDate]);
   const messages = useLiveQuery(() => chatRepo.listAll(), []) ?? [];
 
+  const carbDayType: CarbDayType = dailyStatus?.carbDayType ?? 'standard';
+
   const summary = useMemo(
-    () => summarizeDailyEnergy(profile, dailyMeals, dailyWorkouts),
-    [profile, dailyMeals, dailyWorkouts]
+    () => summarizeDailyEnergy(profile, dailyMeals, dailyWorkouts, carbDayType),
+    [profile, dailyMeals, dailyWorkouts, carbDayType]
   );
 
   useEffect(() => {
@@ -129,7 +139,8 @@ export function CoachAndSettingsPage({
         targetProteinG: Math.round(goals.targetProteinG),
         targetCarbsG: Math.round(goals.targetCarbsG),
         targetFatG: Math.round(goals.targetFatG),
-        targetSodiumMg: goals.targetSodiumMg ?? profile.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG
+        targetSodiumMg: goals.targetSodiumMg ?? profile.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG,
+        targetWaterMl: goals.targetWaterMl ?? profile.targetWaterMl ?? DEFAULT_TARGET_WATER_ML
       });
       setAppliedMessageIds((prev) => ({ ...prev, [messageId]: true }));
     } catch (error) {
@@ -204,14 +215,19 @@ export function CoachAndSettingsPage({
         <div className="space-y-4">
           {/* Live Context Banner */}
           <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50 via-teal-50/70 to-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-emerald-900">
+            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-emerald-900">
               <Flame className="h-4 w-4 text-emerald-600 shrink-0" />
+              {carbDayType !== 'standard' && (
+                <span className="rounded-full bg-white/90 border border-emerald-200/80 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                  {summary.effectiveTargets.shortLabel}
+                </span>
+              )}
               <span className="tabular-nums">
                 {isToday ? '今日' : `${formatDisplayDate(selectedDate)} `}已摄入{' '}
                 <strong>{summary.intakeCalories}</strong> kcal · 剩余{' '}
                 <strong>{summary.remainingCalories}</strong> kcal · 蛋白质{' '}
                 <strong>
-                  {summary.proteinG}/{profile.targetProteinG}g
+                  {summary.proteinG}/{summary.effectiveTargets.targetProteinG}g
                 </strong>
               </span>
             </div>

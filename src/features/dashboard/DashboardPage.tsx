@@ -6,17 +6,32 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Droplets,
   Dumbbell,
   Flame,
   Plus,
+  RefreshCw,
   Scale,
   Trash2,
   Utensils
 } from 'lucide-react';
 import type { AppTab } from '../../App';
-import { mealRepo, profileRepo, weightRepo, workoutRepo } from '../../db/database';
+import {
+  dailyStatusRepo,
+  mealRepo,
+  profileRepo,
+  weightRepo,
+  workoutRepo
+} from '../../db/database';
+import { CARB_DAY_OPTIONS, DEFAULT_TARGET_WATER_ML } from '../../domain/carbCycle';
 import { DEFAULT_TARGET_SODIUM_MG, summarizeDailyEnergy } from '../../domain/energy';
-import type { MealSource, MealType, UserProfile } from '../../types/models';
+import type {
+  CarbDayType,
+  MealSource,
+  MealType,
+  UserProfile,
+  WorkoutTimingTag
+} from '../../types/models';
 import { formatDisplayDate, getTodayDateStr, shiftDateStr } from '../../utils/date';
 import { TrendChartsCard } from './TrendChartsCard';
 
@@ -48,6 +63,57 @@ const MEAL_SOURCE_LABELS: Record<MealSource, string> = {
   manual: '手动',
   recipe: '推荐食谱'
 };
+
+const WORKOUT_TIMING_BADGES: Record<
+  Exclude<WorkoutTimingTag, 'regular'>,
+  { label: string; className: string }
+> = {
+  pre_workout: {
+    label: '⚡ 练前餐',
+    className: 'bg-amber-50 text-amber-700 border-amber-200/80'
+  },
+  post_workout: {
+    label: '💪 练后黄金窗',
+    className: 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+  },
+  before_bed: {
+    label: '🌙 睡前餐',
+    className: 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
+  }
+};
+
+const CARB_DAY_META: Record<
+  CarbDayType,
+  { badgeText: string; badgeClass: string; activePillClass: string }
+> = {
+  standard: {
+    badgeText: '标准基准 · 按档案执行',
+    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200/70',
+    activePillClass: 'bg-slate-900 text-white shadow-sm'
+  },
+  high: {
+    badgeText: '🔥 高碳日 · 碳水+35% / 脂肪-25%',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200/80',
+    activePillClass: 'bg-amber-500 text-white shadow-sm shadow-amber-500/20'
+  },
+  medium: {
+    badgeText: '⚡ 中碳日 · 常规训练均衡',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+    activePillClass: 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20'
+  },
+  low: {
+    badgeText: '💧 低碳日 · 蛋白+8% / 碳水-45%',
+    badgeClass: 'bg-sky-50 text-sky-800 border-sky-200/80',
+    activePillClass: 'bg-sky-600 text-white shadow-sm shadow-sky-600/20'
+  }
+};
+
+const WATER_QUICK_DELTAS: Array<{ delta: number; label: string }> = [
+  { delta: 250, label: '+250ml' },
+  { delta: 500, label: '+500ml' },
+  { delta: 1000, label: '+1000ml' },
+  { delta: -250, label: '-250ml' }
+];
 
 interface MacroBarProps {
   label: string;
@@ -117,10 +183,15 @@ export function DashboardPage({
   const meals = useLiveQuery(() => mealRepo.listByDate(selectedDate), [selectedDate]) ?? [];
   const workouts = useLiveQuery(() => workoutRepo.listByDate(selectedDate), [selectedDate]) ?? [];
   const recentWeights = useLiveQuery(() => weightRepo.listRecent(30), []) ?? [];
+  const dailyStatus = useLiveQuery(() => dailyStatusRepo.getByDate(selectedDate), [selectedDate]);
+
+  const carbDayType: CarbDayType = dailyStatus?.carbDayType ?? 'standard';
+  const waterMl = dailyStatus?.waterMl ?? 0;
+  const targetWaterMl = profile.targetWaterMl ?? DEFAULT_TARGET_WATER_ML;
 
   const summary = useMemo(
-    () => summarizeDailyEnergy(profile, meals, workouts),
-    [profile, meals, workouts]
+    () => summarizeDailyEnergy(profile, meals, workouts, carbDayType),
+    [profile, meals, workouts, carbDayType]
   );
 
   const todayStr = getTodayDateStr();
@@ -170,6 +241,7 @@ export function DashboardPage({
           targetCarbsG: profile.targetCarbsG,
           targetFatG: profile.targetFatG,
           targetSodiumMg: profile.targetSodiumMg,
+          targetWaterMl: profile.targetWaterMl,
           includeWorkoutInBudget: profile.includeWorkoutInBudget
         });
       }
@@ -184,6 +256,12 @@ export function DashboardPage({
   const safeTargetSodiumMg = Math.max(1, targetSodiumMg);
   const sodiumRatio = Math.min(100, Math.round((summary.sodiumMg / safeTargetSodiumMg) * 100));
   const isSodiumOver = summary.sodiumMg > targetSodiumMg;
+
+  const safeTargetWaterMl = Math.max(1, targetWaterMl);
+  const waterPercent = Math.round((waterMl / safeTargetWaterMl) * 100);
+  const waterBarWidth = Math.min(100, waterPercent);
+  const isWaterGoalReached = waterMl >= targetWaterMl;
+  const activeCarbMeta = CARB_DAY_META[carbDayType];
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -231,6 +309,47 @@ export function DashboardPage({
         </button>
       </div>
 
+      {/* 1.5. Carb-Cycling Day Mode Switcher Bar */}
+      <section className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-3 sm:px-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-800 shrink-0">
+            <RefreshCw className="h-3.5 w-3.5 text-emerald-600" />
+            <span>今日碳循环模式</span>
+          </div>
+          <span
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${activeCarbMeta.badgeClass}`}
+          >
+            {activeCarbMeta.badgeText}
+          </span>
+        </div>
+
+        <div
+          role="group"
+          aria-label="今日碳循环模式切换"
+          className="grid grid-cols-4 sm:flex sm:items-center gap-1.5 shrink-0"
+        >
+          {CARB_DAY_OPTIONS.map((opt) => {
+            const selected = carbDayType === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => void dailyStatusRepo.setCarbDayType(selectedDate, opt.id)}
+                title={opt.description}
+                className={`rounded-xl px-2.5 py-1.5 text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                  selected
+                    ? CARB_DAY_META[opt.id].activePillClass
+                    : 'bg-slate-100/90 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                }`}
+              >
+                {opt.shortLabel}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* 2. Hero Energy Budget Card */}
       <section
         className={`relative overflow-hidden rounded-2xl p-5 sm:p-6 text-white shadow-md transition-colors ${
@@ -268,9 +387,16 @@ export function DashboardPage({
           {/* 3 Breakdown Pills */}
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <div className="rounded-xl bg-white/15 backdrop-blur-sm px-3 py-2.5">
-              <div className="text-[11px] sm:text-xs text-white/80">目标基准</div>
+              <div className="flex flex-wrap items-center gap-1 text-[11px] sm:text-xs text-white/80">
+                <span>目标基准</span>
+                {carbDayType !== 'standard' && (
+                  <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold text-white leading-none">
+                    {summary.effectiveTargets.shortLabel}
+                  </span>
+                )}
+              </div>
               <div className="mt-0.5 text-base sm:text-lg font-bold tabular-nums">
-                {profile.targetCalories}
+                {summary.effectiveTargets.targetCalories}
                 <span className="ml-0.5 text-[11px] font-normal text-white/80">kcal</span>
               </div>
             </div>
@@ -305,8 +431,17 @@ export function DashboardPage({
 
       {/* 3. Macros Card */}
       <section className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-4 sm:p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm sm:text-base font-semibold text-slate-900">三大营养素进度</h2>
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm sm:text-base font-semibold text-slate-900">三大营养素进度</h2>
+            {carbDayType !== 'standard' && (
+              <span
+                className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${activeCarbMeta.badgeClass}`}
+              >
+                {summary.effectiveTargets.shortLabel}
+              </span>
+            )}
+          </div>
           <span className="text-xs text-slate-500 tabular-nums">
             当前总摄入 {summary.intakeCalories} kcal
           </span>
@@ -316,21 +451,21 @@ export function DashboardPage({
           <MacroProgressRow
             label="蛋白质"
             current={summary.proteinG}
-            target={profile.targetProteinG}
+            target={summary.effectiveTargets.targetProteinG}
             barClassName="bg-emerald-500"
             dotClassName="bg-emerald-500"
           />
           <MacroProgressRow
             label="碳水化合物"
             current={summary.carbsG}
-            target={profile.targetCarbsG}
+            target={summary.effectiveTargets.targetCarbsG}
             barClassName="bg-amber-500"
             dotClassName="bg-amber-500"
           />
           <MacroProgressRow
             label="脂肪"
             current={summary.fatG}
-            target={profile.targetFatG}
+            target={summary.effectiveTargets.targetFatG}
             barClassName="bg-rose-500"
             dotClassName="bg-rose-500"
           />
@@ -381,12 +516,76 @@ export function DashboardPage({
         </div>
       </section>
 
-      {/* 4. Quick Weight Check-in & Quick Actions Row */}
-      <section className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4">
+      {/* 4. Hydration & Quick Weight Check-in Row */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+        {/* Daily Hydration Check-in Card */}
+        <div className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-4 flex flex-col justify-between gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-600 shrink-0">
+                <Droplets className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold text-slate-900">每日饮水打卡</h2>
+                <p className="text-xs text-slate-600 tabular-nums truncate">
+                  今日饮水{' '}
+                  <span className="font-bold text-slate-900">{waterMl}</span> / {targetWaterMl} ml
+                  <span className="ml-1 text-slate-400">({(waterMl / 1000).toFixed(2)} L)</span>
+                </p>
+              </div>
+            </div>
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
+                isWaterGoalReached
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-sky-50 text-sky-700'
+              }`}
+            >
+              {isWaterGoalReached ? `已达标 ${waterPercent}%` : `${waterPercent}%`}
+            </span>
+          </div>
+
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                isWaterGoalReached
+                  ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                  : 'bg-sky-500 bg-gradient-to-r from-sky-500 to-cyan-400'
+              }`}
+              style={{ width: `${waterBarWidth}%` }}
+            />
+          </div>
+
+          <div className="grid grid-cols-4 gap-1.5">
+            {WATER_QUICK_DELTAS.map(({ delta, label }) => {
+              const isSubtract = delta < 0;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  disabled={isSubtract && waterMl <= 0}
+                  onClick={() => void dailyStatusRepo.addWater(selectedDate, delta)}
+                  className={`rounded-xl px-2 py-2 text-xs font-semibold tabular-nums transition active:scale-[0.98] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                    isSubtract
+                      ? 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                      : 'border border-sky-200/80 bg-sky-50/80 text-sky-700 hover:bg-sky-100/90'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="text-[11px] text-slate-500 tabular-nums">
+            配合今日钠摄入 ({summary.sodiumMg}mg)，高水合有助于代谢与排水
+          </p>
+        </div>
+
         {/* Quick Weight Check-in */}
         <form
           onSubmit={handleSaveWeight}
-          className="md:col-span-6 rounded-2xl bg-white border border-slate-200/70 shadow-sm p-4 flex flex-col justify-between gap-3"
+          className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-4 flex flex-col justify-between gap-3"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -436,43 +635,43 @@ export function DashboardPage({
             </button>
           </div>
         </form>
+      </section>
 
-        {/* Quick Actions */}
-        <div className="md:col-span-6 grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => onNavigate('meals')}
-            className="group rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] p-4 text-left text-white shadow-sm shadow-emerald-600/20 transition flex flex-col justify-between min-h-[104px] cursor-pointer"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15">
-                <Utensils className="h-4 w-4" />
-              </div>
-              <Plus className="h-5 w-5 text-white/80 group-hover:scale-110 transition-transform" />
+      {/* 4.5. Quick Actions Row */}
+      <section className="grid grid-cols-2 gap-3 sm:gap-3.5">
+        <button
+          type="button"
+          onClick={() => onNavigate('meals')}
+          className="group rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] p-4 text-left text-white shadow-sm shadow-emerald-600/20 transition flex flex-col justify-between min-h-[104px] cursor-pointer"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15">
+              <Utensils className="h-4 w-4" />
             </div>
-            <div className="mt-3">
-              <div className="text-base font-bold">+ 记饮食</div>
-              <div className="text-xs text-emerald-100 mt-0.5">AI 识菜 · 食物库 · 常吃</div>
-            </div>
-          </button>
+            <Plus className="h-5 w-5 text-white/80 group-hover:scale-110 transition-transform" />
+          </div>
+          <div className="mt-3">
+            <div className="text-base font-bold">+ 记饮食</div>
+            <div className="text-xs text-emerald-100 mt-0.5">AI 识菜 · 食物库 · 常吃</div>
+          </div>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('workouts')}
-            className="group rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.99] border border-slate-200/80 shadow-sm p-4 text-left text-slate-900 transition flex flex-col justify-between min-h-[104px] cursor-pointer"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-                <Dumbbell className="h-4 w-4" />
-              </div>
-              <Plus className="h-5 w-5 text-slate-400 group-hover:text-sky-600 group-hover:scale-110 transition-all" />
+        <button
+          type="button"
+          onClick={() => onNavigate('workouts')}
+          className="group rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.99] border border-slate-200/80 shadow-sm p-4 text-left text-slate-900 transition flex flex-col justify-between min-h-[104px] cursor-pointer"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+              <Dumbbell className="h-4 w-4" />
             </div>
-            <div className="mt-3">
-              <div className="text-base font-bold text-slate-900">+ 记运动</div>
-              <div className="text-xs text-slate-500 mt-0.5">有氧消耗 · 力量训练容量</div>
-            </div>
-          </button>
-        </div>
+            <Plus className="h-5 w-5 text-slate-400 group-hover:text-sky-600 group-hover:scale-110 transition-all" />
+          </div>
+          <div className="mt-3">
+            <div className="text-base font-bold text-slate-900">+ 记运动</div>
+            <div className="text-xs text-slate-500 mt-0.5">有氧消耗 · 力量训练容量</div>
+          </div>
+        </button>
       </section>
 
       {/* 5. Trend Charts */}
@@ -543,6 +742,15 @@ export function DashboardPage({
                         <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
                           {MEAL_SOURCE_LABELS[meal.source]}
                         </span>
+                        {meal.timingTag && meal.timingTag !== 'regular' && (
+                          <span
+                            className={`rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${
+                              WORKOUT_TIMING_BADGES[meal.timingTag].className
+                            }`}
+                          >
+                            {WORKOUT_TIMING_BADGES[meal.timingTag].label}
+                          </span>
+                        )}
                         <span className="text-sm font-semibold text-slate-900 truncate">
                           {meal.title}
                         </span>

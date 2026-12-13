@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { exportBackupJson, importBackupJson } from '../../db/backup';
 import { profileRepo, weightRepo } from '../../db/database';
+import { DEFAULT_TARGET_WATER_ML } from '../../domain/carbCycle';
 import { DEFAULT_TARGET_SODIUM_MG, sodiumToSaltGrams } from '../../domain/energy';
 import { calculateRecommendedGoals } from '../../domain/metabolism';
 import {
@@ -142,6 +143,9 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
   const [targetSodiumInput, setTargetSodiumInput] = useState(
     String(profile.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG)
   );
+  const [targetWaterInput, setTargetWaterInput] = useState(
+    String(profile.targetWaterMl ?? DEFAULT_TARGET_WATER_ML)
+  );
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileNotice, setProfileNotice] = useState<NoticeState | null>(null);
 
@@ -158,6 +162,7 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
     setTargetCarbsInput(String(profile.targetCarbsG));
     setTargetFatInput(String(profile.targetFatG));
     setTargetSodiumInput(String(profile.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG));
+    setTargetWaterInput(String(profile.targetWaterMl ?? DEFAULT_TARGET_WATER_ML));
   }, [profile]);
 
   const safeAge = clampNumber(Number(ageInput), 12, 100, profile.age);
@@ -247,6 +252,7 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
     setTargetCarbsInput(String(rec.targetCarbsG));
     setTargetFatInput(String(rec.targetFatG));
     setTargetSodiumInput(String(rec.targetSodiumMg ?? DEFAULT_TARGET_SODIUM_MG));
+    setTargetWaterInput(String(rec.targetWaterMl ?? DEFAULT_TARGET_WATER_ML));
     setProfileNotice({
       type: 'info',
       text: `已按 Mifflin-St Jeor 科学公式重算：BMR ${rec.bmr} kcal · TDEE ${rec.baseTdee} kcal · 推荐目标 ${rec.targetCalories} kcal（点击「保存个人档案」生效）`
@@ -265,6 +271,7 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
     const targetCarbsG = Math.round(Number(targetCarbsInput));
     const targetFatG = Math.round(Number(targetFatInput));
     const targetSodiumMg = Math.round(Number(targetSodiumInput));
+    const targetWaterMl = Math.round(Number(targetWaterInput));
 
     if (!Number.isFinite(age) || age < 10 || age > 110) {
       setProfileNotice({ type: 'error', text: '请输入有效的年龄（10 ~ 110 岁）' });
@@ -297,6 +304,10 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
       setProfileNotice({ type: 'error', text: '每日钠目标上限需在 200 ~ 10000 mg 之间' });
       return;
     }
+    if (!Number.isFinite(targetWaterMl) || targetWaterMl < 500 || targetWaterMl > 12000) {
+      setProfileNotice({ type: 'error', text: '每日饮水目标需在 500 ~ 12000 ml 之间' });
+      return;
+    }
 
     try {
       setSavingProfile(true);
@@ -313,6 +324,7 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
         targetCarbsG,
         targetFatG,
         targetSodiumMg,
+        targetWaterMl,
         includeWorkoutInBudget
       });
 
@@ -851,6 +863,36 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
                 />
                 <span className="rounded-lg bg-indigo-50 border border-indigo-200/70 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 tabular-nums whitespace-nowrap">
                   ≈ {sodiumToSaltGrams(Math.max(0, Number(targetSodiumInput) || 0))} g 食盐
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="space-y-0.5">
+                <label
+                  htmlFor="settings-water"
+                  className="block text-xs font-semibold text-sky-800"
+                >
+                  每日饮水目标 (ml)
+                </label>
+                <p className="text-[11px] text-slate-500">
+                  日常健身推荐 2500~3500ml；备赛高水合期通常 4000~6000ml
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <input
+                  id="settings-water"
+                  type="number"
+                  inputMode="numeric"
+                  min={500}
+                  max={12000}
+                  step={100}
+                  value={targetWaterInput}
+                  onChange={(e) => setTargetWaterInput(e.target.value)}
+                  className="w-28 rounded-xl border border-sky-200 bg-white px-3 py-2 text-sm font-bold text-sky-800 tabular-nums focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                />
+                <span className="rounded-lg bg-sky-50 border border-sky-200/70 px-2.5 py-1.5 text-xs font-semibold text-sky-700 tabular-nums whitespace-nowrap">
+                  = {(Math.max(0, Number(targetWaterInput) || 0) / 1000).toFixed(1)} L
                 </span>
               </div>
             </div>
