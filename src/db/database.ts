@@ -91,6 +91,8 @@ export const profileRepo = {
       enableSupplements: data.enableSupplements ?? existing?.enableSupplements,
       customSupplements: data.customSupplements ?? existing?.customSupplements,
       targetFiberG: data.targetFiberG ?? existing?.targetFiberG,
+      activePhase: data.activePhase !== undefined ? data.activePhase : existing?.activePhase,
+      coachMemory: data.coachMemory !== undefined ? data.coachMemory : existing?.coachMemory,
       id: 'current',
       updatedAt: Date.now(),
       deletedAt: null,

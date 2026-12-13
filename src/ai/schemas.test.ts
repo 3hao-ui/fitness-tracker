@@ -3,8 +3,12 @@ import {
   extractJsonObject,
   parseAiCustomRecipeResult,
   parseAiMealResult,
+  parseAiMenuSniperResult,
+  parseAiNutritionLabelResult,
   parseAiStrengthResult,
-  parseCoachReplyWithOptionalGoals
+  parseCoachReplyWithActions,
+  parseCoachReplyWithOptionalGoals,
+  stripCoachActionBlocksForStreamPreview
 } from './schemas';
 
 describe('AI JSON extraction and Zod validation', () => {
@@ -213,5 +217,105 @@ describe('AI JSON extraction and Zod validation', () => {
     expect(fallback.steps).toEqual([]);
     expect(fallback.sodiumMg).toBe(0);
     expect(fallback.potassiumMg).toBe(0);
+  });
+
+  it('parses GB 28050 nutrition labels and auto-converts kJ to kcal when LLM echoes kJ verbatim', () => {
+    const raw = JSON.stringify({
+      productName: '某品牌全麦苏打饼干',
+      basisType: 'per_100g',
+      basisLabel: '每100g',
+      servingGrams: 50,
+      energyKjPerBasis: 1850,
+      caloriesPerBasis: 1850, // LLM accidentally echoed kJ into kcal!
+      proteinGPerBasis: 8.5,
+      carbsGPerBasis: 58.2,
+      fatGPerBasis: 18.4,
+      fiberGPerBasis: 3.1,
+      sodiumMgPerBasis: 680,
+      cleanLevel: 'assassin',
+      assassinWarnings: ['配料表含起酥油（隐形反式脂肪/高饱和脂）', '小麦粉排第一，伪全麦高热量'],
+      summaryTip: '每100g高达442kcal，减脂期建议控制在30g以内'
+    });
+
+    const parsed = parseAiNutritionLabelResult(raw);
+    expect(parsed.productName).toBe('某品牌全麦苏打饼干');
+    expect(parsed.caloriesPerBasis).toBe(Math.round(1850 / 4.184));
+    expect(parsed.cleanLevel).toBe('assassin');
+    expect(parsed.assassinWarnings).toHaveLength(2);
+    expect(parsed.sodiumMgPerBasis).toBe(680);
+  });
+
+  it('parses restaurant/takeout menu sniper combos and landmines', () => {
+    const raw = JSON.stringify({
+      sceneSummary: '广式烧腊外卖高蛋白优选',
+      recommendations: [
+        {
+          title: '去皮白切鸡双拼瘦叉烧 + 半碗米饭 + 烫菜心',
+          portionNote: '去皮白切鸡150g+半碗米饭100g+菜心150g',
+          whyItFits: '补齐今日剩余42g蛋白质缺口且控脂控钠',
+          merchantNote: '白切鸡去皮、免淋明油、姜蓉酱油分装、米饭减半',
+          calories: 495,
+          proteinG: 44,
+          carbsG: 52,
+          fatG: 11,
+          fiberG: 3.5,
+          sodiumMg: 620,
+          potassiumMg: 780,
+          items: [
+            {
+              name: '去皮白切鸡',
+              amountDesc: '150g',
+              calories: 248,
+              proteinG: 38,
+              carbsG: 0,
+              fatG: 9.5,
+              sodiumMg: 260,
+              potassiumMg: 420
+            }
+          ]
+        }
+      ],
+      landmines: ['隆江猪脚饭（肥皮脂肪极高且卤汁钠超标）', '烧鸭饭（鸭皮油脂含量极高）']
+    });
+
+    const parsed = parseAiMenuSniperResult(raw);
+    expect(parsed.recommendations).toHaveLength(1);
+    expect(parsed.recommendations[0].merchantNote).toContain('免淋明油');
+    expect(parsed.landmines).toHaveLength(2);
+  });
+
+  it('extracts multiple coach action blocks (phase, goals, meal, template, carb-day) and strips streaming preview cleanly', () => {
+    const reply = `根据你当前 75kg、体脂约 18%，想要腹肌清晰（~12%），建议开启 12 周腹肌刷脂期。
+\`\`\`califit-phase
+{"type":"cut","title":"12周腹肌刷脂期","durationWeeks":12,"startWeightKg":75,"targetWeightKg":70,"targetBodyFatPercent":12}
+\`\`\`
+\`\`\`califit-goals
+{"bmr":1730,"baseTdee":2400,"targetCalories":1920,"targetProteinG":145,"targetCarbsG":200,"targetFatG":58}
+\`\`\`
+\`\`\`califit-meal
+{"title":"晚间补蛋白鸡胸碗","portionNote":"180g生鸡胸+100g米饭","mealType":"dinner","timingTag":"post_workout","calories":380,"proteinG":44,"carbsG":38,"fatG":5,"sodiumMg":320}
+\`\`\`
+\`\`\`califit-template
+{"name":"腹肌与推类强化课表","splitTag":"胸肩腹","defaultDurationMinutes":55,"exercises":[{"name":"悬垂举腿","muscleGroup":"核心","defaultSets":4,"defaultWeightKg":0,"defaultReps":15,"restSeconds":60}]}
+\`\`\`
+\`\`\`califit-carb-day
+{"carbDayType":"high"}
+\`\`\``;
+
+    const parsed = parseCoachReplyWithActions(reply, '2026-12-13');
+    expect(parsed.cleanText).toBe('根据你当前 75kg、体脂约 18%，想要腹肌清晰（~12%），建议开启 12 周腹肌刷脂期。');
+    expect(parsed.suggestedPhase?.startDate).toBe('2026-12-13');
+    expect(parsed.suggestedPhase?.targetBodyFatPercent).toBe(12);
+    expect(parsed.suggestedGoals?.targetCalories).toBe(1920);
+    expect(parsed.suggestedMeal?.mealType).toBe('dinner');
+    expect(parsed.suggestedTemplate?.exercises[0].name).toBe('悬垂举腿');
+    expect(parsed.suggestedCarbDay).toBe('high');
+
+    // In-progress streaming text hides trailing open califit- block
+    const streamingPartial =
+      '建议开启 12 周腹肌刷脂期。\n```califit-phase\n{"type":"cut","title":"12周腹肌';
+    expect(stripCoachActionBlocksForStreamPreview(streamingPartial)).toBe(
+      '建议开启 12 周腹肌刷脂期。'
+    );
   });
 });

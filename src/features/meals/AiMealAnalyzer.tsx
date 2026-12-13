@@ -5,15 +5,18 @@ import {
   BookOpen,
   Camera,
   Check,
+  Crosshair,
   ImagePlus,
   Loader2,
+  MessageSquarePlus,
   RotateCcw,
+  ScanBarcode,
   Settings,
   Sparkles,
   Star,
   X
 } from 'lucide-react';
-import { analyzeMealWithAi } from '../../ai/aiClient';
+import { analyzeMealWithAi, refineMealWithAi } from '../../ai/aiClient';
 import {
   compressDataUrl,
   compressImageFile,
@@ -24,10 +27,13 @@ import { favoriteRepo, mealRepo } from '../../db/database';
 import { sodiumToSaltGrams } from '../../domain/energy';
 import { PRESET_FOODS } from '../../domain/presetFoods';
 import { hasValidAiKey, useSettingsStore } from '../../settings/settingsStore';
-import type { MealType, WorkoutTimingTag } from '../../types/models';
+import type { MealType, UserProfile, WorkoutTimingTag } from '../../types/models';
+import { MenuSniperPanel } from './MenuSniperPanel';
+import { NutritionLabelScannerPanel } from './NutritionLabelScannerPanel';
 
 export interface AiMealAnalyzerProps {
   selectedDate: string;
+  profile: UserProfile;
   mealType: MealType;
   timingTag?: WorkoutTimingTag;
   onSaved: (toast: string) => void;
@@ -35,7 +41,16 @@ export interface AiMealAnalyzerProps {
   onOpenSettings: () => void;
 }
 
+type AiMealSubMode = 'dish' | 'label' | 'sniper';
+
 const QUICK_MULTIPLIERS = [0.5, 0.75, 1, 1.5, 2] as const;
+const QUICK_REFINEMENTS = [
+  '空气炸锅0油做的',
+  '其实只吃了一半',
+  '去皮吃的',
+  '少油少盐自己炒的',
+  '外卖重油重盐'
+] as const;
 
 function roundOneDecimal(value: number): number {
   return Math.round(value * 10) / 10;
@@ -43,6 +58,7 @@ function roundOneDecimal(value: number): number {
 
 export function AiMealAnalyzer({
   selectedDate,
+  profile,
   mealType,
   timingTag,
   onSaved,
@@ -53,6 +69,7 @@ export function AiMealAnalyzer({
   const aiReady = hasValidAiKey(settings.ai);
   const supportsVision = settings.ai.visionModel.trim().length > 0;
 
+  const [subMode, setSubMode] = useState<AiMealSubMode>('dish');
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
@@ -62,8 +79,11 @@ export function AiMealAnalyzer({
   const [analyzing, setAnalyzing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Parsed AI result & editable draft
+  // Parsed AI result, conversational refinement & editable draft
   const [baseResult, setBaseResult] = useState<AiMealResult | null>(null);
+  const [refineInput, setRefineInput] = useState('');
+  const [refining, setRefining] = useState(false);
+  const [refineError, setRefineError] = useState<string | null>(null);
   const [multiplier, setMultiplier] = useState(1);
   const [editTitle, setEditTitle] = useState('');
   const [editPortionNote, setEditPortionNote] = useState('');
@@ -170,6 +190,29 @@ export function AiMealAnalyzer({
     }
   };
 
+  const handleRefine = async (instructionText: string) => {
+    const trimmed = instructionText.trim();
+    if (!baseResult || !trimmed || refining) return;
+    try {
+      setRefining(true);
+      setRefineError(null);
+      const refined = await refineMealWithAi(settings.ai, {
+        previousResult: baseResult,
+        instruction: trimmed,
+        photo: photo ?? undefined
+      });
+      setBaseResult(refined);
+      setEditTitle(refined.title);
+      setEditPortionNote(refined.portionNote);
+      applyMultiplierFromBase(refined, 1);
+      setRefineInput('');
+    } catch (err) {
+      setRefineError(err instanceof Error ? err.message : '追问微调失败，请重试');
+    } finally {
+      setRefining(false);
+    }
+  };
+
   const handleConfirmSave = async () => {
     if (!baseResult || saving) return;
 
@@ -257,9 +300,11 @@ export function AiMealAnalyzer({
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
             <Sparkles className="h-6 w-6" />
           </div>
-          <h3 className="text-base font-bold text-slate-900">AI 拍照与自然语言识菜</h3>
+          <h3 className="text-base font-bold text-slate-900">
+            AI 识菜 · 拍营养表查刺客 · 外卖点菜狙击手
+          </h3>
           <p className="text-sm text-slate-500 leading-relaxed">
-            配置你自己的 AI API Key（或导入亲友分享码）后，即可拍一拍饭菜或用大白话描述“半盘少油青椒肉丝”，自动拆解烹调用油与三大营养素。不配 Key 也能随时使用内置离线食物库。
+            配置你自己的 AI API Key（或导入亲友分享码）后，即可拍照/描述识菜并一句话追问微调、拍包装表自动换算千焦 (kJ→kcal) 揪出配料刺客，还能拍菜单按今日缺口狙击最优外卖点法。不配 Key 也能随时使用内置离线食物库。
           </p>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 w-full pt-2">
             <button
@@ -286,6 +331,79 @@ export function AiMealAnalyzer({
 
   return (
     <div className="space-y-4">
+      {/* 3 AI Sub-Modes Switcher */}
+      <div
+        role="tablist"
+        aria-label="AI 饮食工具模式"
+        className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100 border border-slate-200/80 p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subMode === 'dish'}
+          onClick={() => setSubMode('dish')}
+          className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition cursor-pointer ${
+            subMode === 'dish'
+              ? 'bg-white text-emerald-700 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Sparkles className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">拍饭菜识菜</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subMode === 'label'}
+          onClick={() => setSubMode('label')}
+          className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition cursor-pointer ${
+            subMode === 'label'
+              ? 'bg-white text-violet-700 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <ScanBarcode className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">扫营养表/查刺客</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subMode === 'sniper'}
+          onClick={() => setSubMode('sniper')}
+          className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold transition cursor-pointer ${
+            subMode === 'sniper'
+              ? 'bg-white text-amber-700 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Crosshair className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">外卖点菜狙击手</span>
+        </button>
+      </div>
+
+      {subMode === 'label' && (
+        <NutritionLabelScannerPanel
+          selectedDate={selectedDate}
+          mealType={mealType}
+          timingTag={timingTag}
+          onSaved={onSaved}
+        />
+      )}
+
+      {subMode === 'sniper' && (
+        <MenuSniperPanel
+          selectedDate={selectedDate}
+          profile={profile}
+          mealType={mealType}
+          timingTag={timingTag}
+          onSaved={onSaved}
+        />
+      )}
+
+      {subMode === 'dish' && (
+        <>
       {/* Input Card */}
       <div className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-4 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
@@ -562,6 +680,59 @@ export function AiMealAnalyzer({
             </div>
           </div>
 
+          {/* Upgrade 4: One-Sentence Conversational Refinement Bar */}
+          <div className="rounded-xl bg-sky-50/70 border border-sky-200/80 p-3.5 space-y-2.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-900">
+              <MessageSquarePlus className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+              <span>一句话追问纠偏（自动重算用油、份量与钠）</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {QUICK_REFINEMENTS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  disabled={refining}
+                  onClick={() => void handleRefine(chip)}
+                  className="rounded-full border border-sky-200 bg-white hover:bg-sky-100/70 disabled:opacity-50 px-2.5 py-1 text-[11px] font-medium text-sky-800 transition cursor-pointer"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={refineInput}
+                onChange={(e) => setRefineInput(e.target.value)}
+                disabled={refining}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void handleRefine(refineInput);
+                  }
+                }}
+                placeholder="例如：牛肉其实是150g生重，汤底没喝..."
+                className="flex-1 rounded-xl border border-sky-200 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 disabled:opacity-60"
+              />
+              <button
+                type="button"
+                disabled={refining || !refineInput.trim()}
+                onClick={() => void handleRefine(refineInput)}
+                className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:bg-slate-200 disabled:text-slate-400 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
+              >
+                {refining ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    重算中
+                  </>
+                ) : (
+                  'AI 微调'
+                )}
+              </button>
+            </div>
+            {refineError && <p className="text-[11px] font-medium text-rose-600">{refineError}</p>}
+          </div>
+
           {/* Editable Nutrition Numbers */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
@@ -707,6 +878,8 @@ export function AiMealAnalyzer({
             </button>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

@@ -34,6 +34,7 @@ import type {
 } from '../../types/models';
 import { formatDisplayDate, getTodayDateStr, shiftDateStr } from '../../utils/date';
 import { BodyCompositionCard } from './BodyCompositionCard';
+import { PhaseTrackerCard } from './PhaseTrackerCard';
 import { RecoveryAndSupplementsPanel } from './RecoveryAndSupplementsPanel';
 import { TrendChartsCard } from './TrendChartsCard';
 
@@ -354,6 +355,9 @@ export function DashboardPage({
           <ChevronRight className="h-5 w-5" />
         </button>
       </div>
+
+      {/* 1.2. Multi-Month Periodization Phase Manager (100% Offline + AI Synced) */}
+      <PhaseTrackerCard selectedDate={selectedDate} profile={profile} />
 
       {/* 1.5. Carb-Cycling Day Mode Switcher Bar (Opt-in only) */}
       {carbCycleEnabled && (

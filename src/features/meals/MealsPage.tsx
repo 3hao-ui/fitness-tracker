@@ -819,6 +819,7 @@ export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps)
       {mode === 'ai' && (
         <AiMealAnalyzer
           selectedDate={selectedDate}
+          profile={profile}
           mealType={mealType}
           timingTag={timingTag}
           onSaved={showToast}

@@ -481,4 +481,74 @@ describe('Local-First Dexie Database & JSON Backup', () => {
     await bodyMeasurementRepo.softDelete(saved.id);
     expect(await bodyMeasurementRepo.listAllActive()).toHaveLength(0);
   });
+
+  it('preserves activePhase and coachMemory on profileRepo.save and allows clearing activePhase with null', async () => {
+    await profileRepo.save({
+      gender: 'male',
+      age: 26,
+      heightCm: 178,
+      weightKg: 75,
+      activityLevel: 'moderate',
+      goalType: 'fat_loss',
+      targetCalories: 1950,
+      targetProteinG: 145,
+      targetCarbsG: 205,
+      targetFatG: 58,
+      includeWorkoutInBudget: true,
+      activePhase: {
+        type: 'cut',
+        title: '12周腹肌刷脂期',
+        startDate: '2026-12-01',
+        durationWeeks: 12,
+        startWeightKg: 75,
+        targetWeightKg: 70,
+        targetBodyFatPercent: 12
+      },
+      coachMemory: {
+        injuries: '左肩微痛',
+        equipment: '商业健身房',
+        dietPreferences: '乳糖不耐受'
+      }
+    });
+
+    // Save body profile without activePhase / coachMemory (like SettingsPanel or Dashboard quick weight)
+    await profileRepo.save({
+      gender: 'male',
+      age: 26,
+      heightCm: 178,
+      weightKg: 74.2,
+      activityLevel: 'moderate',
+      goalType: 'fat_loss',
+      targetCalories: 1950,
+      targetProteinG: 145,
+      targetCarbsG: 205,
+      targetFatG: 58,
+      includeWorkoutInBudget: true
+    });
+
+    const preserved = await profileRepo.get();
+    expect(preserved?.weightKg).toBe(74.2);
+    expect(preserved?.activePhase?.title).toBe('12周腹肌刷脂期');
+    expect(preserved?.coachMemory?.injuries).toBe('左肩微痛');
+
+    // Explicitly passing null clears activePhase while keeping coachMemory
+    await profileRepo.save({
+      gender: 'male',
+      age: 26,
+      heightCm: 178,
+      weightKg: 74.2,
+      activityLevel: 'moderate',
+      goalType: 'maintain',
+      targetCalories: 2300,
+      targetProteinG: 130,
+      targetCarbsG: 280,
+      targetFatG: 68,
+      includeWorkoutInBudget: true,
+      activePhase: null
+    });
+
+    const cleared = await profileRepo.get();
+    expect(cleared?.activePhase).toBeNull();
+    expect(cleared?.coachMemory?.equipment).toBe('商业健身房');
+  });
 });

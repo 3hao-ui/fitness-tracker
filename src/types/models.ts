@@ -13,6 +13,25 @@ export type GoalType = 'fat_loss' | 'maintain' | 'muscle_gain';
 export type CarbDayType = 'standard' | 'high' | 'medium' | 'low';
 export type WorkoutTimingTag = 'regular' | 'pre_workout' | 'post_workout' | 'before_bed';
 
+export type FitnessPhaseType = 'cut' | 'lean_bulk' | 'maintain';
+
+export interface FitnessPhasePlan {
+  type: FitnessPhaseType;
+  title: string;
+  startDate: string; // YYYY-MM-DD
+  durationWeeks: number; // 2..52
+  startWeightKg: number;
+  targetWeightKg: number;
+  startBodyFatPercent?: number;
+  targetBodyFatPercent?: number;
+}
+
+export interface CoachMemoryProfile {
+  injuries?: string;
+  equipment?: string;
+  dietPreferences?: string;
+}
+
 export interface UserProfile extends SyncMeta {
   gender: Gender;
   age: number;
@@ -32,6 +51,8 @@ export interface UserProfile extends SyncMeta {
   enableCarbCycle?: boolean;
   enableSupplements?: boolean;
   customSupplements?: string[];
+  activePhase?: FitnessPhasePlan | null;
+  coachMemory?: CoachMemoryProfile;
 }
 
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
@@ -179,12 +200,38 @@ export interface RecommendedGoals {
   targetWaterMl?: number;
 }
 
+export interface CoachSuggestedMeal {
+  title: string;
+  portionNote: string;
+  mealType?: MealType;
+  timingTag?: WorkoutTimingTag;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  fiberG?: number;
+  sodiumMg?: number;
+  potassiumMg?: number;
+  items?: MealSubItem[];
+}
+
+export interface CoachSuggestedTemplate {
+  name: string;
+  splitTag: string;
+  defaultDurationMinutes: number;
+  exercises: WorkoutTemplateExercise[];
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   createdAt: number;
   suggestedGoals?: RecommendedGoals;
+  suggestedPhase?: FitnessPhasePlan;
+  suggestedMeal?: CoachSuggestedMeal;
+  suggestedTemplate?: CoachSuggestedTemplate;
+  suggestedCarbDay?: CarbDayType;
 }
 
 export type AiProviderType = 'openai_compatible' | 'gemini';
