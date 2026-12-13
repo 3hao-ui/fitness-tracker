@@ -51,6 +51,11 @@ export function calculateRecommendedGoals(params: {
   const remainingForCarbs = targetCalories - targetProteinG * 4 - targetFatG * 9;
   const targetCarbsG = Math.max(80, Math.round(remainingForCarbs / 4));
 
+  const targetWaterMl = Math.min(
+    5000,
+    Math.max(2200, Math.round((params.weightKg * 40) / 100) * 100)
+  );
+
   return {
     bmr,
     baseTdee,
@@ -58,6 +63,7 @@ export function calculateRecommendedGoals(params: {
     targetProteinG,
     targetCarbsG,
     targetFatG,
-    targetSodiumMg: 2000
+    targetSodiumMg: 2000,
+    targetWaterMl
   };
 }

@@ -7,8 +7,10 @@ import type {
 } from '../types/models';
 import type { CompressedMealPhoto } from './imageCompressor';
 import {
+  type AiCustomRecipeResult,
   type AiMealResult,
   type AiStrengthResult,
+  parseAiCustomRecipeResult,
   parseAiMealResult,
   parseAiStrengthResult,
   parseCoachReplyWithOptionalGoals
@@ -339,6 +341,76 @@ export async function analyzeMealWithAi(
   });
 
   return parseAiMealResult(raw);
+}
+
+const CUSTOM_PREP_RECIPE_SYSTEM_PROMPT = `你是一位 IFBB Pro 备赛营养师兼中式减脂料理主厨。
+请根据用户冰箱现有食材、期望场景以及今日剩余蛋白质/碳水/脂肪/钠缺口，设计一道「不干不柴、操作简单、严格贴合备赛生重与控油控钠」的单人份备赛食谱。
+
+核心要求：
+1. 食材重量以「生重/干重」和「精确克数调味料」为主，尽量贴合用户的单餐合理目标与今日剩余缺口（若剩余钠较低，务必用柠檬汁、黑胡椒、蒜末、醋等低钠方式提鲜）。
+2. 提供 1 句核心防柴提香技巧（antiDryTip）和 3~4 步简洁可落地的烹饪步骤（steps）。
+3. timingTag 仅允许取值之一：'regular' | 'pre_workout' | 'post_workout' | 'before_bed'。
+4. items 数组中列出每种食材与调味料的精确克数（amountDesc）和营养明细（calories, proteinG, carbsG, fatG, sodiumMg），各项之和与顶层汇总基本一致。
+
+输出格式要求：
+只返回严格合法的 JSON 对象（不要输出多余解释），结构如下：
+{
+  "title": "食谱名称",
+  "antiDryTip": "一句话防柴提香秘诀",
+  "steps": ["步骤1", "步骤2", "步骤3"],
+  "timingTag": "post_workout",
+  "portionNote": "生重与调味料简要清单",
+  "calories": 480,
+  "proteinG": 48,
+  "carbsG": 60,
+  "fatG": 4.5,
+  "sodiumMg": 320,
+  "items": [
+    {
+      "name": "鸡胸肉(生重)",
+      "amountDesc": "200g(生重)",
+      "calories": 236,
+      "proteinG": 46.2,
+      "carbsG": 0,
+      "fatG": 3.8,
+      "sodiumMg": 130
+    }
+  ]
+}`;
+
+export async function generateCustomPrepRecipeWithAi(
+  ai: AiConfig,
+  params: {
+    fridgeIngredients: string;
+    scenarioLabel: string;
+    remainingProteinG: number;
+    remainingCarbsG: number;
+    remainingFatG: number;
+    remainingSodiumMg: number;
+  }
+): Promise<AiCustomRecipeResult> {
+  const ingredients = params.fridgeIngredients.trim();
+  if (!ingredients) {
+    throw new Error('请先输入冰箱里现有的食材再生成专属备赛食谱');
+  }
+
+  const userPrompt = `冰箱现有食材：${ingredients}
+期望用餐场景：${params.scenarioLabel}
+今日剩余营养缺口：
+- 剩余蛋白质：${Math.round(params.remainingProteinG * 10) / 10} g
+- 剩余碳水：${Math.round(params.remainingCarbsG * 10) / 10} g
+- 剩余脂肪：${Math.round(params.remainingFatG * 10) / 10} g
+- 剩余钠预算：${Math.round(params.remainingSodiumMg)} mg
+
+请按上述条件定制一道精准生重备赛食谱并返回 JSON。`;
+
+  const raw = await callAiModel(ai, {
+    systemPrompt: CUSTOM_PREP_RECIPE_SYSTEM_PROMPT,
+    messages: [{ role: 'user', text: userPrompt }],
+    temperature: 0.4
+  });
+
+  return parseAiCustomRecipeResult(raw);
 }
 
 const WORKOUT_PARSE_SYSTEM_PROMPT = `你是一位专业的健身力量训练记录解析助手。

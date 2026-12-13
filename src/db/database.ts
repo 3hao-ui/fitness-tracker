@@ -1,6 +1,8 @@
 import Dexie, { type Table } from 'dexie';
 import type {
+  CarbDayType,
   ChatMessage,
+  DailyStatusLog,
   FavoriteFood,
   MealLog,
   SyncMeta,
@@ -15,6 +17,7 @@ export class FitnessLocalDatabase extends Dexie {
   favoriteFoods!: Table<FavoriteFood, string>;
   workoutLogs!: Table<WorkoutLog, string>;
   weightLogs!: Table<WeightLog, string>;
+  dailyStatus!: Table<DailyStatusLog, string>;
   chatMessages!: Table<ChatMessage, string>;
 
   constructor() {
@@ -25,6 +28,15 @@ export class FitnessLocalDatabase extends Dexie {
       favoriteFoods: 'id, updatedAt, syncStatus',
       workoutLogs: 'id, date, updatedAt, syncStatus',
       weightLogs: 'id, date, updatedAt, syncStatus',
+      chatMessages: 'id, createdAt'
+    });
+    this.version(2).stores({
+      userProfile: 'id, updatedAt, syncStatus',
+      mealLogs: 'id, date, updatedAt, syncStatus',
+      favoriteFoods: 'id, updatedAt, syncStatus',
+      workoutLogs: 'id, date, updatedAt, syncStatus',
+      weightLogs: 'id, date, updatedAt, syncStatus',
+      dailyStatus: 'id, date, updatedAt, syncStatus',
       chatMessages: 'id, createdAt'
     });
   }
@@ -166,6 +178,62 @@ export const weightRepo = {
     const rows = (await db.weightLogs.toArray()).filter((r) => r.deletedAt === null);
     rows.sort((a, b) => a.date.localeCompare(b.date));
     return rows.slice(-limitDays);
+  }
+};
+
+export const dailyStatusRepo = {
+  async getByDate(date: string): Promise<DailyStatusLog | undefined> {
+    const fixedId = `status-${date}`;
+    const byId = await db.dailyStatus.get(fixedId);
+    if (byId && byId.deletedAt === null) {
+      return byId;
+    }
+    const rows = await db.dailyStatus.where('date').equals(date).toArray();
+    return rows.find((r) => r.deletedAt === null);
+  },
+  async addWater(date: string, deltaMl: number): Promise<DailyStatusLog> {
+    const existing = await this.getByDate(date);
+    const nextWaterMl = Math.max(0, Math.round((existing?.waterMl ?? 0) + deltaMl));
+    const record: DailyStatusLog = {
+      id: existing?.id ?? `status-${date}`,
+      date,
+      waterMl: nextWaterMl,
+      carbDayType: existing?.carbDayType ?? 'standard',
+      updatedAt: Date.now(),
+      deletedAt: null,
+      syncStatus: 'pending'
+    };
+    await db.dailyStatus.put(record);
+    return record;
+  },
+  async setWater(date: string, waterMl: number): Promise<DailyStatusLog> {
+    const existing = await this.getByDate(date);
+    const nextWaterMl = Math.max(0, Math.round(waterMl));
+    const record: DailyStatusLog = {
+      id: existing?.id ?? `status-${date}`,
+      date,
+      waterMl: nextWaterMl,
+      carbDayType: existing?.carbDayType ?? 'standard',
+      updatedAt: Date.now(),
+      deletedAt: null,
+      syncStatus: 'pending'
+    };
+    await db.dailyStatus.put(record);
+    return record;
+  },
+  async setCarbDayType(date: string, carbDayType: CarbDayType): Promise<DailyStatusLog> {
+    const existing = await this.getByDate(date);
+    const record: DailyStatusLog = {
+      id: existing?.id ?? `status-${date}`,
+      date,
+      waterMl: existing?.waterMl ?? 0,
+      carbDayType,
+      updatedAt: Date.now(),
+      deletedAt: null,
+      syncStatus: 'pending'
+    };
+    await db.dailyStatus.put(record);
+    return record;
   }
 };
 

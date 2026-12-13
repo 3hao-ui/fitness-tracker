@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   chatRepo,
+  dailyStatusRepo,
   db,
   favoriteRepo,
   mealRepo,
@@ -272,5 +273,65 @@ describe('Local-First Dexie Database & JSON Backup', () => {
         })
       )
     ).rejects.toThrow();
+  });
+
+  it('tracks daily water and carb day type via dailyStatusRepo and preserves them in backups with v1 backward compatibility', async () => {
+    expect(await dailyStatusRepo.getByDate('2026-12-13')).toBeUndefined();
+
+    const s1 = await dailyStatusRepo.addWater('2026-12-13', 500);
+    expect(s1.id).toBe('status-2026-12-13');
+    expect(s1.waterMl).toBe(500);
+    expect(s1.carbDayType).toBe('standard');
+    expect(s1.syncStatus).toBe('pending');
+    expect(s1.deletedAt).toBeNull();
+
+    const s2 = await dailyStatusRepo.addWater('2026-12-13', 350);
+    expect(s2.waterMl).toBe(850);
+
+    // Clamps water >= 0 on negative delta
+    const s3 = await dailyStatusRepo.addWater('2026-12-13', -2000);
+    expect(s3.waterMl).toBe(0);
+
+    const s4 = await dailyStatusRepo.setWater('2026-12-13', 2400);
+    expect(s4.waterMl).toBe(2400);
+
+    const s5 = await dailyStatusRepo.setCarbDayType('2026-12-13', 'high');
+    expect(s5.carbDayType).toBe('high');
+    expect(s5.waterMl).toBe(2400); // preserves water
+
+    const backupJson = await exportBackupJson();
+    await db.delete();
+    await db.open();
+    expect(await dailyStatusRepo.getByDate('2026-12-13')).toBeUndefined();
+
+    await importBackupJson(backupJson);
+    const restored = await dailyStatusRepo.getByDate('2026-12-13');
+    expect(restored?.waterMl).toBe(2400);
+    expect(restored?.carbDayType).toBe('high');
+
+    // Backward compatibility: importing a v1 JSON without dailyStatus succeeds cleanly
+    await db.delete();
+    await db.open();
+    const legacyV1Json = JSON.stringify({
+      version: 1,
+      exportedAt: Date.now(),
+      userProfile: [],
+      mealLogs: [],
+      favoriteFoods: [],
+      workoutLogs: [],
+      weightLogs: [
+        {
+          id: 'w-legacy',
+          date: '2026-12-12',
+          weightKg: 74.2,
+          updatedAt: 1000,
+          deletedAt: null,
+          syncStatus: 'synced'
+        }
+      ]
+    });
+    await importBackupJson(legacyV1Json);
+    expect((await weightRepo.listRecent(5))[0]?.weightKg).toBe(74.2);
+    expect(await db.dailyStatus.count()).toBe(0);
   });
 });

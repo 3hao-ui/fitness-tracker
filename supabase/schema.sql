@@ -115,3 +115,26 @@ create policy "weight_logs_owner_all"
   to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- 6. daily_status
+create table if not exists public.daily_status (
+  id text not null,
+  user_id uuid references auth.users(id) on delete cascade not null,
+  updated_at bigint not null,
+  deleted_at bigint,
+  payload jsonb not null,
+  primary key (user_id, id)
+);
+
+create index if not exists idx_daily_status_user_updated
+  on public.daily_status (user_id, updated_at);
+
+alter table public.daily_status enable row level security;
+
+drop policy if exists "daily_status_owner_all" on public.daily_status;
+create policy "daily_status_owner_all"
+  on public.daily_status
+  for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);

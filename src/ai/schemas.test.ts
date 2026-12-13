@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   extractJsonObject,
+  parseAiCustomRecipeResult,
   parseAiMealResult,
   parseAiStrengthResult,
   parseCoachReplyWithOptionalGoals
@@ -145,5 +146,56 @@ describe('AI JSON extraction and Zod validation', () => {
     expect(() => extractJsonObject('抱歉，我无法识别这张图片')).toThrow(
       /未返回有效的 JSON/
     );
+  });
+
+  it('parses AI custom fridge prep recipe with steps, antiDryTip, timingTag, sodiumMg, and items', () => {
+    const raw = `\`\`\`json
+{
+  "title": "柠檬黑椒罗非鱼米饭碗",
+  "antiDryTip": "罗非鱼柳抹柠檬汁空气炸锅185度烤8分钟锁水不腥",
+  "steps": ["大米蒸熟", "罗非鱼柳调味烤8分钟", "芦笋焯水装盒"],
+  "timingTag": "post_workout",
+  "portionNote": "200g生罗非鱼+70g生大米+120g芦笋",
+  "calories": "468",
+  "proteinG": 48.3,
+  "carbsG": 58.7,
+  "fatG": 3.9,
+  "sodiumMg": 310,
+  "items": [
+    {
+      "name": "罗非鱼柳(生重)",
+      "amountDesc": "200g(生重)",
+      "calories": 192,
+      "proteinG": 40.2,
+      "carbsG": 0,
+      "fatG": 3.4,
+      "sodiumMg": 104
+    }
+  ]
+}
+\`\`\``;
+    const recipe = parseAiCustomRecipeResult(raw);
+    expect(recipe.title).toBe('柠檬黑椒罗非鱼米饭碗');
+    expect(recipe.antiDryTip).toContain('185度');
+    expect(recipe.steps).toHaveLength(3);
+    expect(recipe.timingTag).toBe('post_workout');
+    expect(recipe.calories).toBe(468);
+    expect(recipe.sodiumMg).toBe(310);
+    expect(recipe.items).toHaveLength(1);
+
+    // Invalid timingTag gracefully falls back to 'regular'
+    const fallback = parseAiCustomRecipeResult(
+      JSON.stringify({
+        title: '快手鸡胸沙拉',
+        calories: 320,
+        proteinG: 42,
+        carbsG: 12,
+        fatG: 8,
+        timingTag: 'unknown_slot'
+      })
+    );
+    expect(fallback.timingTag).toBe('regular');
+    expect(fallback.steps).toEqual([]);
+    expect(fallback.sodiumMg).toBe(0);
   });
 });

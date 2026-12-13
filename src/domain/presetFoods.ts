@@ -274,8 +274,50 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     fatPer100g: 0.2,
     sodiumPer100g: 166
   },
+  {
+    id: 'raw-tilapia',
+    name: '罗非鱼柳(生重)',
+    aliases: ['罗非鱼', '白肉鱼', '鲷鱼柳', 'tilapia', '生罗非鱼'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 200,
+    defaultServingLabel: '1片(生重)',
+    caloriesPer100g: 96,
+    proteinPer100g: 20.1,
+    carbsPer100g: 0,
+    fatPer100g: 1.7,
+    sodiumPer100g: 52
+  },
+  {
+    id: 'raw-extra-lean-ground-beef',
+    name: '极瘦牛肉末 95瘦(生重)',
+    aliases: ['瘦牛肉末', '牛肉馅', '怪兽饭牛肉', '95/5牛肉末', '牛肉'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 180,
+    defaultServingLabel: '1份(生重)',
+    caloriesPer100g: 137,
+    proteinPer100g: 21.4,
+    carbsPer100g: 0,
+    fatPer100g: 5.0,
+    sodiumPer100g: 66
+  },
+  {
+    id: 'raw-turkey-breast',
+    name: '火鸡胸肉(生重)',
+    aliases: ['火鸡胸', '火鸡肉', '生火鸡胸'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 180,
+    defaultServingLabel: '1块(生重)',
+    caloriesPer100g: 111,
+    proteinPer100g: 24.0,
+    carbsPer100g: 0,
+    fatPer100g: 1.2,
+    sodiumPer100g: 55
+  },
 
-  // --- 生重碳水/薯类 (15) ---
+  // --- 生重碳水/薯类 (16) ---
   {
     id: 'raw-white-rice',
     name: '大米 / 米饭(生重)',
@@ -289,6 +331,20 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     carbsPer100g: 77.2,
     fatPer100g: 0.6,
     sodiumPer100g: 2
+  },
+  {
+    id: 'raw-cream-of-rice',
+    name: '大米糊 / 纯米粉(生重/干)',
+    aliases: ['大米糊', '米粉糊', '婴儿米粉', '练前糊', 'cream of rice', '米糊'],
+    category: '备赛生重食材',
+    weightBasis: 'raw',
+    defaultServingGrams: 60,
+    defaultServingLabel: '约6勺(干重)',
+    caloriesPer100g: 370,
+    proteinPer100g: 6.8,
+    carbsPer100g: 82.0,
+    fatPer100g: 0.8,
+    sodiumPer100g: 8
   },
   {
     id: 'raw-brown-rice',
@@ -1105,6 +1161,76 @@ export const PRESET_FOODS: PresetFoodItem[] = [
     carbsPer100g: 3.5,
     fatPer100g: 74.0,
     sodiumPer100g: 580
+  },
+  {
+    id: 'cond-lemon-juice',
+    name: '鲜柠檬汁',
+    aliases: ['柠檬汁', '青柠汁', '鲜榨柠檬'],
+    category: '油盐酱料',
+    weightBasis: 'condiment',
+    defaultServingGrams: 15,
+    defaultServingLabel: '约1瓷勺(15g)',
+    caloriesPer100g: 22,
+    proteinPer100g: 0.4,
+    carbsPer100g: 6.9,
+    fatPer100g: 0.2,
+    sodiumPer100g: 1
+  },
+  {
+    id: 'cond-wasabi',
+    name: '日式青芥末(Wasabi)',
+    aliases: ['青芥末', '芥末酱', '山葵酱', '绿芥末'],
+    category: '油盐酱料',
+    weightBasis: 'condiment',
+    defaultServingGrams: 3,
+    defaultServingLabel: '半茶匙(3g)',
+    caloriesPer100g: 240,
+    proteinPer100g: 2.2,
+    carbsPer100g: 42.0,
+    fatPer100g: 6.0,
+    sodiumPer100g: 3400
+  },
+  {
+    id: 'cond-cinnamon',
+    name: '无糖肉桂粉',
+    aliases: ['肉桂粉', '玉桂粉'],
+    category: '油盐酱料',
+    weightBasis: 'condiment',
+    defaultServingGrams: 2,
+    defaultServingLabel: '半茶匙(2g)',
+    caloriesPer100g: 247,
+    proteinPer100g: 4.0,
+    carbsPer100g: 80.6,
+    fatPer100g: 1.2,
+    sodiumPer100g: 10
+  },
+  {
+    id: 'cond-korean-chili',
+    name: '韩式低脂拌饭辣酱',
+    aliases: ['韩式辣酱', '拌饭酱', '韩式辣椒酱'],
+    category: '油盐酱料',
+    weightBasis: 'condiment',
+    defaultServingGrams: 15,
+    defaultServingLabel: '1勺(15g)',
+    caloriesPer100g: 185,
+    proteinPer100g: 4.0,
+    carbsPer100g: 38.0,
+    fatPer100g: 1.5,
+    sodiumPer100g: 2400
+  },
+  {
+    id: 'cond-balsamic-vinegar',
+    name: '意式黑醋(巴萨米克醋)',
+    aliases: ['意式黑醋', '巴萨米克醋', '黑醋'],
+    category: '油盐酱料',
+    weightBasis: 'condiment',
+    defaultServingGrams: 10,
+    defaultServingLabel: '1勺(10g)',
+    caloriesPer100g: 88,
+    proteinPer100g: 0.5,
+    carbsPer100g: 17.0,
+    fatPer100g: 0,
+    sodiumPer100g: 23
   },
 
   // ===================== 主食粗粮 (22) =====================

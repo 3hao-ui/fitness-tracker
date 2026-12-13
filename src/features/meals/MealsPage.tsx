@@ -72,7 +72,8 @@ const MEAL_SOURCE_LABELS: Record<MealSource, string> = {
   ai: 'AI',
   preset: '食物库',
   favorite: '常吃',
-  manual: '手动'
+  manual: '手动',
+  recipe: '推荐食谱'
 };
 
 const BASIS_FILTER_OPTIONS: Array<{ id: WeightBasisFilter; label: string }> = [

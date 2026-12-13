@@ -10,6 +10,8 @@ export interface SyncMeta {
 export type Gender = 'male' | 'female';
 export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active';
 export type GoalType = 'fat_loss' | 'maintain' | 'muscle_gain';
+export type CarbDayType = 'standard' | 'high' | 'medium' | 'low';
+export type WorkoutTimingTag = 'regular' | 'pre_workout' | 'post_workout' | 'before_bed';
 
 export interface UserProfile extends SyncMeta {
   gender: Gender;
@@ -23,11 +25,12 @@ export interface UserProfile extends SyncMeta {
   targetCarbsG: number;
   targetFatG: number;
   targetSodiumMg?: number;
+  targetWaterMl?: number;
   includeWorkoutInBudget: boolean;
 }
 
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
-export type MealSource = 'ai' | 'preset' | 'favorite' | 'manual';
+export type MealSource = 'ai' | 'preset' | 'favorite' | 'manual' | 'recipe';
 
 export interface MealSubItem {
   name: string;
@@ -51,6 +54,7 @@ export interface MealLog extends SyncMeta {
   sodiumMg?: number;
   items: MealSubItem[];
   source: MealSource;
+  timingTag?: WorkoutTimingTag;
   localPhotoDataUrl?: string; // Local-only thumbnail, stripped on cloud sync
 }
 
@@ -62,6 +66,7 @@ export interface FavoriteFood extends SyncMeta {
   carbsG: number;
   fatG: number;
   sodiumMg?: number;
+  timingTag?: WorkoutTimingTag;
   items?: MealSubItem[];
 }
 
@@ -97,6 +102,12 @@ export interface WeightLog extends SyncMeta {
   note?: string;
 }
 
+export interface DailyStatusLog extends SyncMeta {
+  date: string; // YYYY-MM-DD
+  waterMl: number;
+  carbDayType: CarbDayType;
+}
+
 export interface RecommendedGoals {
   bmr: number;
   baseTdee: number;
@@ -105,6 +116,7 @@ export interface RecommendedGoals {
   targetCarbsG: number;
   targetFatG: number;
   targetSodiumMg?: number;
+  targetWaterMl?: number;
 }
 
 export interface ChatMessage {

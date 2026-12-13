@@ -116,12 +116,23 @@ export async function signOutSync(): Promise<void> {
   }
 }
 
+function isMissingRemoteTableError(error: { code?: string; message?: string }): boolean {
+  const code = error.code ?? '';
+  const message = error.message ?? '';
+  return (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    /42P01|Could not find the table|relation .* does not exist/i.test(message)
+  );
+}
+
 async function syncSingleTable<T extends SyncMeta>(
   client: SupabaseClient,
   userId: string,
   remoteTableName: string,
   localTable: Table<T, string>,
-  lastPulledAt: number
+  lastPulledAt: number,
+  options?: { ignoreMissingTable?: boolean }
 ): Promise<{ pushed: number; pulled: number; maxUpdatedAt: number }> {
   let pushed = 0;
   let pulled = 0;
@@ -136,6 +147,9 @@ async function syncSingleTable<T extends SyncMeta>(
       .upsert(payloadRows, { onConflict: 'user_id,id' });
 
     if (pushError) {
+      if (options?.ignoreMissingTable && isMissingRemoteTableError(pushError)) {
+        return { pushed: 0, pulled: 0, maxUpdatedAt };
+      }
       throw new Error(`上传 ${remoteTableName} 失败: ${pushError.message}`);
     }
 
@@ -166,6 +180,9 @@ async function syncSingleTable<T extends SyncMeta>(
     .order('updated_at', { ascending: true });
 
   if (pullError) {
+    if (options?.ignoreMissingTable && isMissingRemoteTableError(pullError)) {
+      return { pushed, pulled: 0, maxUpdatedAt };
+    }
     throw new Error(`拉取 ${remoteTableName} 失败: ${pullError.message}`);
   }
 
@@ -198,7 +215,11 @@ export async function syncAllTables(): Promise<SyncResult> {
   const userId = userData.user.id;
   const { lastPulledAt } = useSettingsStore.getState().settings.sync;
 
-  const tables: Array<{ remoteName: string; localTable: Table<SyncMeta, string> }> = [
+  const tables: Array<{
+    remoteName: string;
+    localTable: Table<SyncMeta, string>;
+    ignoreMissingTable?: boolean;
+  }> = [
     { remoteName: 'user_profiles', localTable: db.userProfile as unknown as Table<SyncMeta, string> },
     { remoteName: 'meal_logs', localTable: db.mealLogs as unknown as Table<SyncMeta, string> },
     {
@@ -206,15 +227,22 @@ export async function syncAllTables(): Promise<SyncResult> {
       localTable: db.favoriteFoods as unknown as Table<SyncMeta, string>
     },
     { remoteName: 'workout_logs', localTable: db.workoutLogs as unknown as Table<SyncMeta, string> },
-    { remoteName: 'weight_logs', localTable: db.weightLogs as unknown as Table<SyncMeta, string> }
+    { remoteName: 'weight_logs', localTable: db.weightLogs as unknown as Table<SyncMeta, string> },
+    {
+      remoteName: 'daily_status',
+      localTable: db.dailyStatus as unknown as Table<SyncMeta, string>,
+      ignoreMissingTable: true
+    }
   ];
 
   let totalPushed = 0;
   let totalPulled = 0;
   let nextLastPulledAt = lastPulledAt;
 
-  for (const { remoteName, localTable } of tables) {
-    const result = await syncSingleTable(client, userId, remoteName, localTable, lastPulledAt);
+  for (const { remoteName, localTable, ignoreMissingTable } of tables) {
+    const result = await syncSingleTable(client, userId, remoteName, localTable, lastPulledAt, {
+      ignoreMissingTable
+    });
     totalPushed += result.pushed;
     totalPulled += result.pulled;
     if (result.maxUpdatedAt > nextLastPulledAt) {

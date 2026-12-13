@@ -26,6 +26,26 @@ export const AiMealResultSchema = z.object({
 
 export type AiMealResult = z.infer<typeof AiMealResultSchema>;
 
+export const WorkoutTimingTagSchema = z
+  .enum(['regular', 'pre_workout', 'post_workout', 'before_bed'])
+  .catch('regular');
+
+export const AiCustomRecipeResultSchema = z.object({
+  title: z.string().min(1),
+  antiDryTip: z.string().default('注意控火锁水，逆纹切配口感更嫩滑'),
+  steps: z.array(z.string().min(1)).default([]),
+  timingTag: WorkoutTimingTagSchema.default('regular'),
+  portionNote: z.string().default('1份备赛餐'),
+  calories: num,
+  proteinG: num,
+  carbsG: num,
+  fatG: num,
+  sodiumMg: num.default(0),
+  items: z.array(AiMealSubItemSchema).default([])
+});
+
+export type AiCustomRecipeResult = z.infer<typeof AiCustomRecipeResultSchema>;
+
 export const AiStrengthResultSchema = z.object({
   title: z.string().min(1),
   durationMinutes: z.coerce.number().int().positive().default(45),
@@ -73,6 +93,11 @@ export function extractJsonObject(rawText: string): unknown {
 export function parseAiMealResult(rawText: string): AiMealResult {
   const obj = extractJsonObject(rawText);
   return AiMealResultSchema.parse(obj);
+}
+
+export function parseAiCustomRecipeResult(rawText: string): AiCustomRecipeResult {
+  const obj = extractJsonObject(rawText);
+  return AiCustomRecipeResultSchema.parse(obj);
 }
 
 export function parseAiStrengthResult(rawText: string): AiStrengthResult {

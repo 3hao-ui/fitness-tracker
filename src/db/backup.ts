@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { db } from './database';
-import type { FavoriteFood, MealLog, UserProfile, WeightLog, WorkoutLog } from '../types/models';
+import type {
+  DailyStatusLog,
+  FavoriteFood,
+  MealLog,
+  UserProfile,
+  WeightLog,
+  WorkoutLog
+} from '../types/models';
 
 const BackupPayloadSchema = z.object({
   version: z.literal(1),
@@ -9,7 +16,8 @@ const BackupPayloadSchema = z.object({
   mealLogs: z.array(z.record(z.unknown())),
   favoriteFoods: z.array(z.record(z.unknown())),
   workoutLogs: z.array(z.record(z.unknown())),
-  weightLogs: z.array(z.record(z.unknown()))
+  weightLogs: z.array(z.record(z.unknown())),
+  dailyStatus: z.array(z.record(z.unknown())).optional().default([])
 });
 
 export async function exportBackupJson(): Promise<string> {
@@ -20,7 +28,8 @@ export async function exportBackupJson(): Promise<string> {
     mealLogs: await db.mealLogs.toArray(),
     favoriteFoods: await db.favoriteFoods.toArray(),
     workoutLogs: await db.workoutLogs.toArray(),
-    weightLogs: await db.weightLogs.toArray()
+    weightLogs: await db.weightLogs.toArray(),
+    dailyStatus: await db.dailyStatus.toArray()
   };
   return JSON.stringify(payload, null, 2);
 }
@@ -31,7 +40,7 @@ export async function importBackupJson(jsonText: string): Promise<void> {
 
   await db.transaction(
     'rw',
-    [db.userProfile, db.mealLogs, db.favoriteFoods, db.workoutLogs, db.weightLogs],
+    [db.userProfile, db.mealLogs, db.favoriteFoods, db.workoutLogs, db.weightLogs, db.dailyStatus],
     async () => {
       if (parsed.userProfile.length > 0) {
         await db.userProfile.bulkPut(parsed.userProfile as unknown as UserProfile[]);
@@ -47,6 +56,9 @@ export async function importBackupJson(jsonText: string): Promise<void> {
       }
       if (parsed.weightLogs.length > 0) {
         await db.weightLogs.bulkPut(parsed.weightLogs as unknown as WeightLog[]);
+      }
+      if (parsed.dailyStatus.length > 0) {
+        await db.dailyStatus.bulkPut(parsed.dailyStatus as unknown as DailyStatusLog[]);
       }
     }
   );

@@ -1,4 +1,14 @@
-import type { MealLog, StrengthExerciseLog, UserProfile, WorkoutLog } from '../types/models';
+import type {
+  CarbDayType,
+  MealLog,
+  StrengthExerciseLog,
+  UserProfile,
+  WorkoutLog
+} from '../types/models';
+import {
+  resolveEffectiveDailyTargets,
+  type EffectiveDailyTargets
+} from './carbCycle';
 import { calculateBaseTdee, calculateBmr } from './metabolism';
 
 export const DEFAULT_TARGET_SODIUM_MG = 2000;
@@ -41,6 +51,8 @@ export function inferStrengthMet(exercises: StrengthExerciseLog[]): number {
 }
 
 export interface DailyEnergySummary {
+  carbDayType: CarbDayType;
+  effectiveTargets: EffectiveDailyTargets;
   bmr: number;
   baseTdee: number;
   intakeCalories: number;
@@ -59,10 +71,12 @@ export interface DailyEnergySummary {
 export function summarizeDailyEnergy(
   profile: UserProfile,
   meals: MealLog[],
-  workouts: WorkoutLog[]
+  workouts: WorkoutLog[],
+  carbDayType: CarbDayType = 'standard'
 ): DailyEnergySummary {
   const activeMeals = meals.filter((m) => m.deletedAt === null);
   const activeWorkouts = workouts.filter((w) => w.deletedAt === null);
+  const effectiveTargets = resolveEffectiveDailyTargets(profile, carbDayType);
 
   const bmr = calculateBmr(profile);
   const baseTdee = calculateBaseTdee(bmr, profile.activityLevel);
@@ -81,10 +95,12 @@ export function summarizeDailyEnergy(
 
   const totalBurnedCalories = baseTdee + workoutCalories;
   const workoutBonus = profile.includeWorkoutInBudget ? workoutCalories : 0;
-  const remainingCalories = profile.targetCalories - intakeCalories + workoutBonus;
+  const remainingCalories = effectiveTargets.targetCalories - intakeCalories + workoutBonus;
   const netDeficit = totalBurnedCalories - intakeCalories;
 
   return {
+    carbDayType: effectiveTargets.carbDayType,
+    effectiveTargets,
     bmr,
     baseTdee,
     intakeCalories,
