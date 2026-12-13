@@ -24,11 +24,12 @@ import { favoriteRepo, mealRepo } from '../../db/database';
 import { sodiumToSaltGrams } from '../../domain/energy';
 import { PRESET_FOODS } from '../../domain/presetFoods';
 import { hasValidAiKey, useSettingsStore } from '../../settings/settingsStore';
-import type { MealType } from '../../types/models';
+import type { MealType, WorkoutTimingTag } from '../../types/models';
 
 export interface AiMealAnalyzerProps {
   selectedDate: string;
   mealType: MealType;
+  timingTag?: WorkoutTimingTag;
   onSaved: (toast: string) => void;
   onSwitchToLibrary: () => void;
   onOpenSettings: () => void;
@@ -43,6 +44,7 @@ function roundOneDecimal(value: number): number {
 export function AiMealAnalyzer({
   selectedDate,
   mealType,
+  timingTag,
   onSaved,
   onSwitchToLibrary,
   onOpenSettings
@@ -193,6 +195,7 @@ export function AiMealAnalyzer({
       await mealRepo.add({
         date: selectedDate,
         mealType,
+        timingTag,
         title: finalTitle,
         portionNote: finalPortionNote,
         calories: finalCalories,
@@ -214,6 +217,7 @@ export function AiMealAnalyzer({
           carbsG: finalCarbsG,
           fatG: finalFatG,
           sodiumMg: finalSodiumMg,
+          timingTag,
           items: scaledItems.length > 0 ? scaledItems : undefined
         });
       }

@@ -245,7 +245,7 @@ export function App() {
           )}
 
           {profile && activeTab === 'meals' && (
-            <MealsPage selectedDate={selectedDate} onNavigate={handleNavigate} />
+            <MealsPage selectedDate={selectedDate} profile={profile} onNavigate={handleNavigate} />
           )}
 
           {profile && activeTab === 'workouts' && (

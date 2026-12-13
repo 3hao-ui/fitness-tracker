@@ -35,17 +35,46 @@ import type {
   MealLog,
   MealSource,
   MealSubItem,
-  MealType
+  MealType,
+  UserProfile,
+  WorkoutTimingTag
 } from '../../types/models';
 import { formatDisplayDate } from '../../utils/date';
 import { AiMealAnalyzer } from './AiMealAnalyzer';
+import { RecommendedMealsPanel } from './RecommendedMealsPanel';
 
 export interface MealsPageProps {
   selectedDate: string;
+  profile: UserProfile;
   onNavigate: (tab: AppTab, subAction?: string) => void;
 }
 
-type MealLoggerMode = 'ai' | 'library' | 'manual';
+type MealLoggerMode = 'recommend' | 'library' | 'ai' | 'manual';
+
+const TIMING_TAG_OPTIONS: Array<{ id: WorkoutTimingTag; label: string }> = [
+  { id: 'regular', label: '常规餐' },
+  { id: 'pre_workout', label: '⚡ 练前餐' },
+  { id: 'post_workout', label: '💪 练后黄金窗' },
+  { id: 'before_bed', label: '🌙 睡前餐' }
+];
+
+const WORKOUT_TIMING_BADGES: Record<
+  Exclude<WorkoutTimingTag, 'regular'>,
+  { label: string; className: string }
+> = {
+  pre_workout: {
+    label: '⚡ 练前餐',
+    className: 'bg-amber-50 text-amber-700 border-amber-200/80'
+  },
+  post_workout: {
+    label: '💪 练后黄金窗',
+    className: 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+  },
+  before_bed: {
+    label: '🌙 睡前餐',
+    className: 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
+  }
+};
 
 const MEAL_SLOTS: Array<{ id: MealType; label: string }> = [
   { id: 'breakfast', label: '早餐' },
@@ -145,11 +174,12 @@ function formatPresetPortionNote(item: PresetFoodItem, grams: number): string {
   }
 }
 
-export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
+export function MealsPage({ selectedDate, profile, onNavigate }: MealsPageProps) {
   const settings = useSettingsStore((state) => state.settings);
   const aiReady = hasValidAiKey(settings.ai);
 
   const [mealType, setMealType] = useState<MealType>(() => getDefaultMealSlot());
+  const [timingTag, setTimingTag] = useState<WorkoutTimingTag>('regular');
   const [mode, setMode] = useState<MealLoggerMode>(() => (aiReady ? 'ai' : 'library'));
   const [toast, setToast] = useState<string | null>(null);
 
@@ -257,6 +287,21 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
     setToast(message);
   };
 
+  const handleLoadRecipeIntoPrepBowl = (
+    title: string,
+    items: MealSubItem[],
+    recipeTimingTag: WorkoutTimingTag
+  ) => {
+    setPrepBowlTitle(title);
+    setPrepBowlItems(items.map((item) => ({ ...item })));
+    if (recipeTimingTag !== 'regular') {
+      setTimingTag(recipeTimingTag);
+    }
+    setMode('library');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('已装入备餐拼盘，可自由增减食材或微调克数后合并入账');
+  };
+
   // Auto-calculate manual calories when enabled
   const updateManualMacro = (field: 'protein' | 'carbs' | 'fat', rawValue: string) => {
     const nextP = field === 'protein' ? rawValue : manualProtein;
@@ -343,6 +388,7 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
       await mealRepo.add({
         date: selectedDate,
         mealType,
+        timingTag,
         title: finalTitle,
         portionNote,
         calories: prepBowlTotals.calories,
@@ -363,6 +409,7 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
           carbsG: prepBowlTotals.carbsG,
           fatG: prepBowlTotals.fatG,
           sodiumMg: prepBowlTotals.sodiumMg,
+          timingTag,
           items: copiedItems
         });
       }
@@ -390,6 +437,7 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
     await mealRepo.add({
       date: selectedDate,
       mealType,
+      timingTag,
       title: item.name,
       portionNote,
       calories: scaled.calories,
@@ -419,7 +467,8 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
         proteinG: scaled.proteinG,
         carbsG: scaled.carbsG,
         fatG: scaled.fatG,
-        sodiumMg: scaled.sodiumMg
+        sodiumMg: scaled.sodiumMg,
+        timingTag
       });
     }
 
@@ -433,9 +482,12 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
   };
 
   const handleQuickLogFavorite = async (fav: FavoriteFood) => {
+    const resolvedTimingTag: WorkoutTimingTag =
+      timingTag === 'regular' ? (fav.timingTag ?? 'regular') : timingTag;
     await mealRepo.add({
       date: selectedDate,
       mealType,
+      timingTag: resolvedTimingTag,
       title: fav.name,
       portionNote: fav.defaultPortionDesc,
       calories: fav.calories,
@@ -482,6 +534,7 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
       await mealRepo.add({
         date: selectedDate,
         mealType,
+        timingTag,
         title,
         portionNote,
         calories,
@@ -501,7 +554,8 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
           proteinG,
           carbsG,
           fatG,
-          sodiumMg
+          sodiumMg,
+          timingTag
         });
       }
 
@@ -533,6 +587,7 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
       carbsG: meal.carbsG,
       fatG: meal.fatG,
       sodiumMg: meal.sodiumMg ?? 0,
+      timingTag: meal.timingTag,
       items: meal.items.length > 0 ? meal.items.map((sub) => ({ ...sub })) : undefined
     });
     showToast(`已将「${meal.title}」加入我的常吃`);
@@ -598,21 +653,65 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
             );
           })}
         </div>
+
+        {/* Peri-Workout Timing Tag Selector */}
+        <div className="space-y-2 pt-0.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="radiogroup" aria-label="训练时段标签">
+            {TIMING_TAG_OPTIONS.map((opt) => {
+              const active = timingTag === opt.id;
+              const activeClass =
+                opt.id === 'pre_workout'
+                  ? 'bg-amber-500 text-white border-amber-500 shadow-sm shadow-amber-500/20'
+                  : opt.id === 'post_workout'
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm shadow-emerald-600/20'
+                    : opt.id === 'before_bed'
+                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-600/20'
+                      : 'bg-slate-800 text-white border-slate-800 shadow-sm';
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setTimingTag(opt.id)}
+                  className={`rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    active
+                      ? activeClass
+                      : 'bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {timingTag === 'post_workout' && (
+            <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/80 px-3 py-2 text-[11px] sm:text-xs font-medium text-emerald-800">
+              💪 练后黄金窗建议：高快碳 + 高纯度蛋白 + 严控脂肪（建议 ≤ 5g）加速糖原回填
+            </div>
+          )}
+
+          {timingTag === 'pre_workout' && (
+            <div className="rounded-xl border border-amber-200/80 bg-amber-50/80 px-3 py-2 text-[11px] sm:text-xs font-medium text-amber-800">
+              ⚡ 练前 60~90 分钟建议：好消化快碳/中GI碳水 + 适中蛋白 + 低脂防胀胃
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* 3 Mode Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-200/70 p-1">
+      {/* 4 Mode Tabs */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-2xl bg-slate-200/70 p-1">
         <button
           type="button"
-          onClick={() => setMode('ai')}
+          onClick={() => setMode('recommend')}
           className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs sm:text-sm font-semibold transition cursor-pointer ${
-            mode === 'ai'
+            mode === 'recommend'
               ? 'bg-white text-emerald-700 shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-          <span className="truncate">AI 识菜</span>
+          <span className="truncate">🎯 智能推荐菜</span>
         </button>
 
         <button
@@ -630,6 +729,19 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
 
         <button
           type="button"
+          onClick={() => setMode('ai')}
+          className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs sm:text-sm font-semibold transition cursor-pointer ${
+            mode === 'ai'
+              ? 'bg-white text-emerald-700 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+          <span className="truncate">AI 识菜</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setMode('manual')}
           className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs sm:text-sm font-semibold transition cursor-pointer ${
             mode === 'manual'
@@ -643,10 +755,24 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
       </div>
 
       {/* Mode Content */}
+      {mode === 'recommend' && (
+        <RecommendedMealsPanel
+          selectedDate={selectedDate}
+          profile={profile}
+          mealType={mealType}
+          timingTag={timingTag}
+          onSelectTimingTag={setTimingTag}
+          onLoadIntoPrepBowl={handleLoadRecipeIntoPrepBowl}
+          onSaved={showToast}
+          onOpenSettings={() => onNavigate('coach', 'settings')}
+        />
+      )}
+
       {mode === 'ai' && (
         <AiMealAnalyzer
           selectedDate={selectedDate}
           mealType={mealType}
+          timingTag={timingTag}
           onSaved={showToast}
           onSwitchToLibrary={() => setMode('library')}
           onOpenSettings={() => onNavigate('coach', 'settings')}
@@ -1530,6 +1656,15 @@ export function MealsPage({ selectedDate, onNavigate }: MealsPageProps) {
                         <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
                           {MEAL_SOURCE_LABELS[meal.source]}
                         </span>
+                        {meal.timingTag && meal.timingTag !== 'regular' && (
+                          <span
+                            className={`rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${
+                              WORKOUT_TIMING_BADGES[meal.timingTag].className
+                            }`}
+                          >
+                            {WORKOUT_TIMING_BADGES[meal.timingTag].label}
+                          </span>
+                        )}
                         <span className="text-sm font-semibold text-slate-900 truncate">
                           {meal.title}
                         </span>
