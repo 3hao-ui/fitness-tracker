@@ -185,14 +185,39 @@ export function DashboardPage({
   const recentWeights = useLiveQuery(() => weightRepo.listRecent(30), []) ?? [];
   const dailyStatus = useLiveQuery(() => dailyStatusRepo.getByDate(selectedDate), [selectedDate]);
 
-  const carbDayType: CarbDayType = dailyStatus?.carbDayType ?? 'standard';
+  const carbCycleEnabled = Boolean(profile.enableCarbCycle);
+  const effectiveCarbDayType: CarbDayType = carbCycleEnabled
+    ? (dailyStatus?.carbDayType ?? 'standard')
+    : 'standard';
   const waterMl = dailyStatus?.waterMl ?? 0;
   const targetWaterMl = profile.targetWaterMl ?? DEFAULT_TARGET_WATER_ML;
 
   const summary = useMemo(
-    () => summarizeDailyEnergy(profile, meals, workouts, carbDayType),
-    [profile, meals, workouts, carbDayType]
+    () => summarizeDailyEnergy(profile, meals, workouts, effectiveCarbDayType),
+    [profile, meals, workouts, effectiveCarbDayType]
   );
+
+  const handleToggleCarbCycle = async (enabled: boolean) => {
+    await profileRepo.save({
+      gender: profile.gender,
+      age: profile.age,
+      heightCm: profile.heightCm,
+      weightKg: profile.weightKg,
+      activityLevel: profile.activityLevel,
+      goalType: profile.goalType,
+      targetCalories: profile.targetCalories,
+      targetProteinG: profile.targetProteinG,
+      targetCarbsG: profile.targetCarbsG,
+      targetFatG: profile.targetFatG,
+      targetSodiumMg: profile.targetSodiumMg,
+      targetWaterMl: profile.targetWaterMl,
+      includeWorkoutInBudget: profile.includeWorkoutInBudget,
+      enableCarbCycle: enabled
+    });
+    if (!enabled) {
+      await dailyStatusRepo.setCarbDayType(selectedDate, 'standard');
+    }
+  };
 
   const todayStr = getTodayDateStr();
   const isToday = selectedDate === todayStr;
@@ -242,7 +267,8 @@ export function DashboardPage({
           targetFatG: profile.targetFatG,
           targetSodiumMg: profile.targetSodiumMg,
           targetWaterMl: profile.targetWaterMl,
-          includeWorkoutInBudget: profile.includeWorkoutInBudget
+          includeWorkoutInBudget: profile.includeWorkoutInBudget,
+          enableCarbCycle: profile.enableCarbCycle
         });
       }
       setWeightSavedNotice(true);
@@ -261,7 +287,7 @@ export function DashboardPage({
   const waterPercent = Math.round((waterMl / safeTargetWaterMl) * 100);
   const waterBarWidth = Math.min(100, waterPercent);
   const isWaterGoalReached = waterMl >= targetWaterMl;
-  const activeCarbMeta = CARB_DAY_META[carbDayType];
+  const activeCarbMeta = CARB_DAY_META[effectiveCarbDayType];
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -309,46 +335,58 @@ export function DashboardPage({
         </button>
       </div>
 
-      {/* 1.5. Carb-Cycling Day Mode Switcher Bar */}
-      <section className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-3 sm:px-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-800 shrink-0">
-            <RefreshCw className="h-3.5 w-3.5 text-emerald-600" />
-            <span>今日碳循环模式</span>
+      {/* 1.5. Carb-Cycling Day Mode Switcher Bar (Opt-in only) */}
+      {carbCycleEnabled && (
+        <section className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-3 sm:px-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-800 shrink-0">
+              <RefreshCw className="h-3.5 w-3.5 text-emerald-600" />
+              <span>今日碳循环模式</span>
+            </div>
+            <span
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${activeCarbMeta.badgeClass}`}
+            >
+              {activeCarbMeta.badgeText}
+            </span>
           </div>
-          <span
-            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${activeCarbMeta.badgeClass}`}
-          >
-            {activeCarbMeta.badgeText}
-          </span>
-        </div>
 
-        <div
-          role="group"
-          aria-label="今日碳循环模式切换"
-          className="grid grid-cols-4 sm:flex sm:items-center gap-1.5 shrink-0"
-        >
-          {CARB_DAY_OPTIONS.map((opt) => {
-            const selected = carbDayType === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => void dailyStatusRepo.setCarbDayType(selectedDate, opt.id)}
-                title={opt.description}
-                className={`rounded-xl px-2.5 py-1.5 text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
-                  selected
-                    ? CARB_DAY_META[opt.id].activePillClass
-                    : 'bg-slate-100/90 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
-                }`}
-              >
-                {opt.shortLabel}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+            <div
+              role="group"
+              aria-label="今日碳循环模式切换"
+              className="grid grid-cols-4 sm:flex sm:items-center gap-1.5 flex-1 sm:flex-initial"
+            >
+              {CARB_DAY_OPTIONS.map((opt) => {
+                const selected = effectiveCarbDayType === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => void dailyStatusRepo.setCarbDayType(selectedDate, opt.id)}
+                    title={opt.description}
+                    className={`rounded-xl px-2.5 py-1.5 text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                      selected
+                        ? CARB_DAY_META[opt.id].activePillClass
+                        : 'bg-slate-100/90 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                    }`}
+                  >
+                    {opt.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleToggleCarbCycle(false)}
+              title="关闭碳循环进阶模式并恢复标准目标"
+              className="rounded-lg px-2 py-1 text-[11px] font-medium text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition whitespace-nowrap cursor-pointer"
+            >
+              关闭
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* 2. Hero Energy Budget Card */}
       <section
@@ -389,7 +427,7 @@ export function DashboardPage({
             <div className="rounded-xl bg-white/15 backdrop-blur-sm px-3 py-2.5">
               <div className="flex flex-wrap items-center gap-1 text-[11px] sm:text-xs text-white/80">
                 <span>目标基准</span>
-                {carbDayType !== 'standard' && (
+                {effectiveCarbDayType !== 'standard' && (
                   <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold text-white leading-none">
                     {summary.effectiveTargets.shortLabel}
                   </span>
@@ -431,10 +469,10 @@ export function DashboardPage({
 
       {/* 3. Macros Card */}
       <section className="rounded-2xl bg-white border border-slate-200/70 shadow-sm p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-2 mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2">
             <h2 className="text-sm sm:text-base font-semibold text-slate-900">三大营养素进度</h2>
-            {carbDayType !== 'standard' && (
+            {effectiveCarbDayType !== 'standard' && (
               <span
                 className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${activeCarbMeta.badgeClass}`}
               >
@@ -442,9 +480,21 @@ export function DashboardPage({
               </span>
             )}
           </div>
-          <span className="text-xs text-slate-500 tabular-nums">
-            当前总摄入 {summary.intakeCalories} kcal
-          </span>
+          <div className="flex items-center gap-2.5">
+            {!carbCycleEnabled && (
+              <button
+                type="button"
+                onClick={() => void handleToggleCarbCycle(true)}
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50/90 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 px-2.5 py-0.5 text-[11px] font-medium text-slate-500 transition cursor-pointer"
+              >
+                <RefreshCw className="h-3 w-3" />
+                <span>进阶：开启碳循环</span>
+              </button>
+            )}
+            <span className="text-xs text-slate-500 tabular-nums">
+              当前总摄入 {summary.intakeCalories} kcal
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">

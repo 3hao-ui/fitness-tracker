@@ -6,12 +6,17 @@ import {
   recommendMealsForGap
 } from './recommendedRecipes';
 
-describe('IFBB Smart Gap-Scaled Recipe Engine', () => {
-  it('defines 18 unique IFBB prep recipes whose every foodId resolves in PRESET_FOODS', () => {
-    expect(IFBB_PREP_RECIPES).toHaveLength(18);
+describe('Smart Gap-Scaled Recipe Engine (Home-Style + IFBB Pro)', () => {
+  it('defines 28 unique recipes (10 home_tasty + 18 ifbb_pro) whose every foodId resolves in PRESET_FOODS', () => {
+    expect(IFBB_PREP_RECIPES).toHaveLength(28);
 
     const ids = IFBB_PREP_RECIPES.map((r) => r.id);
-    expect(new Set(ids).size).toBe(18);
+    expect(new Set(ids).size).toBe(28);
+
+    const homeRecipes = IFBB_PREP_RECIPES.filter((r) => r.style === 'home_tasty');
+    const ifbbRecipes = IFBB_PREP_RECIPES.filter((r) => r.style === 'ifbb_pro');
+    expect(homeRecipes).toHaveLength(10);
+    expect(ifbbRecipes).toHaveLength(18);
 
     const presetFoodMap = new Map(PRESET_FOODS.map((f) => [f.id, f]));
     for (const recipe of IFBB_PREP_RECIPES) {
@@ -21,6 +26,7 @@ describe('IFBB Smart Gap-Scaled Recipe Engine', () => {
       expect(recipe.prepMinutes).toBeGreaterThan(0);
       expect(recipe.steps.length).toBeGreaterThanOrEqual(2);
       expect(recipe.ingredients.length).toBeGreaterThanOrEqual(3);
+      expect(recipe.dietTags.length).toBeGreaterThanOrEqual(1);
 
       for (const ing of recipe.ingredients) {
         expect(presetFoodMap.has(ing.foodId), `Missing foodId ${ing.foodId} in ${recipe.id}`).toBe(
@@ -147,5 +153,58 @@ describe('IFBB Smart Gap-Scaled Recipe Engine', () => {
       expect(plan.isGapScaled).toBe(false);
       expect(plan.sodiumTrimmed).toBe(false);
     }
+  });
+
+  it('filters by styleFilter="home_tasty" returning only home-style dishes with zero supplement recipes', () => {
+    const homePlans = recommendMealsForGap({
+      remainingProteinG: 45,
+      remainingCarbsG: 65,
+      remainingFatG: 15,
+      remainingSodiumMg: 1200,
+      scenario: 'all',
+      scaleToGap: true,
+      styleFilter: 'home_tasty'
+    });
+
+    expect(homePlans).toHaveLength(10);
+    for (const plan of homePlans) {
+      expect(plan.recipe.style).toBe('home_tasty');
+      expect(plan.recipe.dietTags).not.toContain('supplement');
+    }
+  });
+
+  it('excludes all seafood and supplement recipes when excludeTags=["seafood", "supplement"]', () => {
+    const filtered = recommendMealsForGap({
+      remainingProteinG: 45,
+      remainingCarbsG: 65,
+      remainingFatG: 15,
+      remainingSodiumMg: 1200,
+      scenario: 'all',
+      scaleToGap: true,
+      excludeTags: ['seafood', 'supplement']
+    });
+
+    expect(filtered.length).toBeGreaterThan(0);
+    expect(filtered.length).toBeLessThan(IFBB_PREP_RECIPES.length);
+    for (const plan of filtered) {
+      expect(plan.recipe.dietTags).not.toContain('seafood');
+      expect(plan.recipe.dietTags).not.toContain('supplement');
+    }
+  });
+
+  it('hides exact recipes listed in excludedRecipeIds', () => {
+    const hiddenId = 'home-tomato-egg-rice';
+    const plans = recommendMealsForGap({
+      remainingProteinG: 45,
+      remainingCarbsG: 65,
+      remainingFatG: 15,
+      remainingSodiumMg: 1200,
+      scenario: 'all',
+      scaleToGap: true,
+      excludedRecipeIds: [hiddenId]
+    });
+
+    expect(plans).toHaveLength(27);
+    expect(plans.some((p) => p.recipe.id === hiddenId)).toBe(false);
   });
 });

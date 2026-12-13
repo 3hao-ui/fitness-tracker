@@ -165,7 +165,8 @@ export function ProfileSetupModal({ onCompleted }: ProfileSetupModalProps) {
         targetFatG,
         targetSodiumMg,
         targetWaterMl,
-        includeWorkoutInBudget: true
+        includeWorkoutInBudget: true,
+        enableCarbCycle: false
       });
 
       await weightRepo.upsertByDate(

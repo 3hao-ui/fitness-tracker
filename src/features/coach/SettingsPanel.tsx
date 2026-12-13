@@ -136,6 +136,9 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
   const [includeWorkoutInBudget, setIncludeWorkoutInBudget] = useState<boolean>(
     profile.includeWorkoutInBudget
   );
+  const [enableCarbCycle, setEnableCarbCycle] = useState<boolean>(
+    Boolean(profile.enableCarbCycle)
+  );
   const [targetCaloriesInput, setTargetCaloriesInput] = useState(String(profile.targetCalories));
   const [targetProteinInput, setTargetProteinInput] = useState(String(profile.targetProteinG));
   const [targetCarbsInput, setTargetCarbsInput] = useState(String(profile.targetCarbsG));
@@ -157,6 +160,7 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
     setActivityLevel(profile.activityLevel);
     setGoalType(profile.goalType);
     setIncludeWorkoutInBudget(profile.includeWorkoutInBudget);
+    setEnableCarbCycle(Boolean(profile.enableCarbCycle));
     setTargetCaloriesInput(String(profile.targetCalories));
     setTargetProteinInput(String(profile.targetProteinG));
     setTargetCarbsInput(String(profile.targetCarbsG));
@@ -325,7 +329,8 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
         targetFatG,
         targetSodiumMg,
         targetWaterMl,
-        includeWorkoutInBudget
+        includeWorkoutInBudget,
+        enableCarbCycle
       });
 
       if (Math.abs(roundedWeight - profile.weightKg) >= 0.05) {
@@ -768,6 +773,33 @@ export function SettingsPanel({ profile }: SettingsPanelProps) {
               <span
                 className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${
                   includeWorkoutInBudget ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* Opt-in Carb-Cycling toggle */}
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-3">
+            <div>
+              <div className="text-sm font-semibold text-slate-800">
+                开启碳循环进阶模式（高/中/低碳日切换）
+              </div>
+              <div className="text-xs text-slate-500 mt-0.5">
+                默认关闭（适合日常减脂与无规律健身人群）；开启后可在首页看板按训练部位切换高碳/中碳/低碳日
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={enableCarbCycle}
+              onClick={() => setEnableCarbCycle((prev) => !prev)}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition cursor-pointer ${
+                enableCarbCycle ? 'bg-emerald-600' : 'bg-slate-300'
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${
+                  enableCarbCycle ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
             </button>

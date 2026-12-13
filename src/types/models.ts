@@ -27,6 +27,7 @@ export interface UserProfile extends SyncMeta {
   targetSodiumMg?: number;
   targetWaterMl?: number;
   includeWorkoutInBudget: boolean;
+  enableCarbCycle?: boolean;
 }
 
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';

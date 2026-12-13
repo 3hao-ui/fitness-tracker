@@ -1,6 +1,11 @@
 import type { MealSubItem, WorkoutTimingTag } from '../types/models';
 import { PRESET_FOODS, scalePresetFoodByGrams, type PresetFoodItem } from './presetFoods';
 
+export type RecipeStyle = 'home_tasty' | 'ifbb_pro';
+export type RecipeStyleFilter = 'all' | RecipeStyle;
+export type RecipeExcludeTag = 'seafood' | 'beef_lamb' | 'supplement';
+export type RecipeDietTag = RecipeExcludeTag | 'poultry_egg' | 'pork' | 'dairy_oat';
+
 export type RecipeScenario =
   | 'all'
   | 'pre_workout'
@@ -17,12 +22,12 @@ export interface RecipeScenarioOption {
 }
 
 export const RECIPE_SCENARIO_OPTIONS: RecipeScenarioOption[] = [
-  { id: 'all', label: '全部备赛餐', icon: '🏆', tag: '智能匹配' },
+  { id: 'all', label: '全部场景', icon: '🎯', tag: '智能匹配' },
   { id: 'pre_workout', label: '练前充能', icon: '⚡', tag: '稳糖泵感' },
   { id: 'post_workout', label: '练后黄金窗', icon: '🔥', tag: '极低脂快吸' },
   { id: 'low_carb_cut', label: '低碳/控钠刷脂', icon: '💧', tag: '脱水保肌' },
-  { id: 'monster_mash', label: '怪兽拌饭/增肌', icon: '🥩', tag: '大口易吞' },
-  { id: 'quick_breakfast', label: '5分钟快手早餐', icon: '🍳', tag: '高蛋白省时' }
+  { id: 'monster_mash', label: '拌饭/家常主餐', icon: '🥩', tag: '大口易吞' },
+  { id: 'quick_breakfast', label: '快手早午餐', icon: '🍳', tag: '高蛋白省时' }
 ];
 
 export interface PrepRecipeIngredientTemplate {
@@ -37,6 +42,8 @@ export interface IfbbPrepRecipe {
   id: string;
   title: string;
   athleteInspiration: string;
+  style: RecipeStyle;
+  dietTags: RecipeDietTag[];
   scenario: Exclude<RecipeScenario, 'all'>;
   timingTag: WorkoutTimingTag;
   prepMinutes: number;
@@ -64,6 +71,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-cbum-pre-cream-of-rice',
     title: 'CBum 经典练前大米糊蓝莓碗',
     athleteInspiration: 'Chris Bumstead / Hany Rambod 练前90分钟充能配方',
+    style: 'ifbb_pro',
+    dietTags: ['supplement', 'dairy_oat'],
     scenario: 'pre_workout',
     timingTag: 'pre_workout',
     prepMinutes: 5,
@@ -86,6 +95,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-post-zero-fat-cream-of-rice',
     title: '练后极低脂乳清香蕉大米糊',
     athleteInspiration: '奥赛练后黄金窗口 0额外油脂快碳组合',
+    style: 'ifbb_pro',
+    dietTags: ['supplement', 'dairy_oat'],
     scenario: 'post_workout',
     timingTag: 'post_workout',
     prepMinutes: 4,
@@ -107,6 +118,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-derek-tilapia-rice-asparagus',
     title: 'Derek 冠军罗非鱼芦笋米饭盒',
     athleteInspiration: 'Derek Lunsford 备赛高频白肉鱼餐',
+    style: 'ifbb_pro',
+    dietTags: ['seafood'],
     scenario: 'post_workout',
     timingTag: 'post_workout',
     prepMinutes: 15,
@@ -129,6 +142,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-cn-thai-shredded-chicken',
     title: '泰式酸辣 0脂手撕鸡胸配白米饭',
     athleteInspiration: '国内 IFBB Pro 备赛高频抗柴鸡胸神器',
+    style: 'ifbb_pro',
+    dietTags: ['poultry_egg'],
     scenario: 'post_workout',
     timingTag: 'post_workout',
     prepMinutes: 15,
@@ -152,6 +167,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-monster-mash',
     title: 'Stan 怪兽拌饭（95瘦牛肉末+热饭+菠菜）',
     athleteInspiration: 'Stan Efferding Vertical Diet 经典 Monster Mash',
+    style: 'ifbb_pro',
+    dietTags: ['beef_lamb'],
     scenario: 'monster_mash',
     timingTag: 'post_workout',
     prepMinutes: 14,
@@ -173,6 +190,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-black-pepper-lean-beef-brown-rice',
     title: '逆纹嫩滑黑椒牛霖配糙米西兰花',
     athleteInspiration: '古典健体非赛/稳步减脂标准备餐盒',
+    style: 'ifbb_pro',
+    dietTags: ['beef_lamb'],
     scenario: 'monster_mash',
     timingTag: 'regular',
     prepMinutes: 18,
@@ -195,6 +214,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-wasabi-chicken-sweet-potato',
     title: '日式青芥末冷吃鸡小胸配烤红薯',
     athleteInspiration: '备赛期解腻神器 · 零油高饱腹练前餐',
+    style: 'ifbb_pro',
+    dietTags: ['poultry_egg'],
     scenario: 'pre_workout',
     timingTag: 'pre_workout',
     prepMinutes: 18,
@@ -217,6 +238,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-cbum-oat-eggwhite-pancake',
     title: 'CBum 蛋白液燕麦蓝莓松饼',
     athleteInspiration: 'Chris Bumstead 晨起第一餐备赛薄饼',
+    style: 'ifbb_pro',
+    dietTags: ['poultry_egg', 'dairy_oat'],
     scenario: 'quick_breakfast',
     timingTag: 'regular',
     prepMinutes: 8,
@@ -239,6 +262,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-peakweek-cod-asparagus',
     title: '冲刺周清蒸真鳕鱼配双倍芦笋（极低钠）',
     athleteInspiration: 'Peak Week 控水控钠脱水冲刺餐',
+    style: 'ifbb_pro',
+    dietTags: ['seafood'],
     scenario: 'low_carb_cut',
     timingTag: 'regular',
     prepMinutes: 12,
@@ -260,6 +285,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-lowcarb-salmon-spinach-mushroom',
     title: '低碳燃脂香煎三文鱼菠菜口蘑盘',
     athleteInspiration: '低碳休息日 Omega-3 稳激素抗饿配方',
+    style: 'ifbb_pro',
+    dietTags: ['seafood'],
     scenario: 'low_carb_cut',
     timingTag: 'regular',
     prepMinutes: 12,
@@ -282,6 +309,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-legday-shrimp-rice-noodles',
     title: '高碳练腿日鲜虾仁酸辣拌米粉',
     athleteInspiration: '腿背大肌群高碳回补 · 零脂高碳快吸主食',
+    style: 'ifbb_pro',
+    dietTags: ['seafood'],
     scenario: 'post_workout',
     timingTag: 'post_workout',
     prepMinutes: 14,
@@ -304,6 +333,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-korean-lean-beef-bibimbap',
     title: '韩式低脂牛肉末温泉蛋拌饭',
     athleteInspiration: '减脂期欺骗餐平替 · 高满足感备赛拌饭',
+    style: 'ifbb_pro',
+    dietTags: ['beef_lamb', 'poultry_egg'],
     scenario: 'monster_mash',
     timingTag: 'regular',
     prepMinutes: 16,
@@ -326,6 +357,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-pre-purple-potato-chicken',
     title: '练前稳糖紫薯低温嫩鸡胸餐',
     athleteInspiration: '低 GI 持续供能 · 防练中低血糖头晕',
+    style: 'ifbb_pro',
+    dietTags: ['poultry_egg'],
     scenario: 'pre_workout',
     timingTag: 'pre_workout',
     prepMinutes: 18,
@@ -347,6 +380,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-fivespice-beef-shank-yam',
     title: '五香卤牛腱配粉糯铁棍山药',
     athleteInspiration: '中式养胃备赛餐 · 可提前一次批量卤制3天量',
+    style: 'ifbb_pro',
+    dietTags: ['beef_lamb'],
     scenario: 'monster_mash',
     timingTag: 'regular',
     prepMinutes: 25,
@@ -369,6 +404,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-tomato-basa-rice-stew',
     title: '番茄浓汤巴沙鱼烩米饭',
     athleteInspiration: '零刺易消化暖胃练后餐 · 鲜甜汤泡饭',
+    style: 'ifbb_pro',
+    dietTags: ['seafood'],
     scenario: 'post_workout',
     timingTag: 'post_workout',
     prepMinutes: 14,
@@ -391,6 +428,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-savory-egg-oatmeal-porridge',
     title: '5分钟咸口滑蛋菠菜燕麦粥',
     athleteInspiration: '中式早八人快手备赛粥 · 不甜腻高蛋白',
+    style: 'ifbb_pro',
+    dietTags: ['poultry_egg', 'dairy_oat'],
     scenario: 'quick_breakfast',
     timingTag: 'regular',
     prepMinutes: 5,
@@ -413,6 +452,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-lowcarb-balsamic-sirloin-salad',
     title: '低碳黑醋西冷牛排口蘑温沙拉',
     athleteInspiration: '休息日高满足低碳晚餐 · 慢消化抗夜饿',
+    style: 'ifbb_pro',
+    dietTags: ['beef_lamb'],
     scenario: 'low_carb_cut',
     timingTag: 'regular',
     prepMinutes: 14,
@@ -435,6 +476,8 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
     id: 'ifbb-bedtime-greek-yogurt-bowl',
     title: '睡前缓释希腊酸奶巴旦木草莓碗',
     athleteInspiration: 'IFBB 睡前抗分解蛋白甜品 · 酪蛋白缓释保肌',
+    style: 'ifbb_pro',
+    dietTags: ['supplement', 'dairy_oat'],
     scenario: 'low_carb_cut',
     timingTag: 'before_bed',
     prepMinutes: 3,
@@ -450,6 +493,244 @@ export const IFBB_PREP_RECIPES: IfbbPrepRecipe[] = [
       { foodId: 'fruit-strawberry', role: 'carb', baseGrams: 100, minGrams: 50, maxGrams: 160 },
       { foodId: 'nut-almonds', role: 'fat', baseGrams: 15, minGrams: 10, maxGrams: 25 },
       { foodId: 'cond-cinnamon', role: 'seasoning', baseGrams: 1.5 }
+    ]
+  },
+
+  // ===================== 10 Everyday Chinese Home-Style Healthy Recipes =====================
+  {
+    id: 'home-tomato-egg-rice',
+    title: '家常少油番茄滑蛋配白米饭',
+    athleteInspiration: '国民下饭菜减脂版 · 仅用 5g 橄榄油同样浓汁香甜',
+    style: 'home_tasty',
+    dietTags: ['poultry_egg'],
+    scenario: 'monster_mash',
+    timingTag: 'regular',
+    prepMinutes: 10,
+    antiDryTip: '蛋液加 1 勺清水打匀，不粘锅少油微定型就盛出；番茄炒出红沙汁后再回锅裹蛋，嫩滑多汁完全不用重油。',
+    steps: [
+      '生大米淘洗蒸熟；番茄切滚刀块，全鸡蛋液加少许清水与一半食盐打匀。',
+      '不粘锅下 5g 橄榄油中火将蛋液滑炒至八分熟盛出，利用底油炒香葱蒜与番茄块至软烂出汁。',
+      '倒回滑蛋与余下食盐翻匀 15 秒，直接浇在热腾腾的白米饭上开吃。'
+    ],
+    ingredients: [
+      { foodId: 'raw-whole-egg', role: 'protein', baseGrams: 150, minGrams: 100, maxGrams: 200 },
+      { foodId: 'raw-tomato', role: 'veggie', baseGrams: 220 },
+      { foodId: 'raw-white-rice', role: 'carb', baseGrams: 75, minGrams: 40, maxGrams: 115 },
+      { foodId: 'cond-olive-oil', role: 'fat', baseGrams: 5, minGrams: 3, maxGrams: 8 },
+      { foodId: 'cond-table-salt', role: 'seasoning', baseGrams: 1.5 }
+    ]
+  },
+  {
+    id: 'home-pepper-pork-rice',
+    title: '彩椒青椒快炒猪里脊丝盖饭',
+    athleteInspiration: '中式小炒盖饭健康版 · 纯瘦里脊嫩滑不油腻',
+    style: 'home_tasty',
+    dietTags: ['pork'],
+    scenario: 'monster_mash',
+    timingTag: 'regular',
+    prepMinutes: 12,
+    antiDryTip: '猪里脊顺纹切细丝，用 1 勺薄盐生抽和 2 勺清水反复抓吸至发粘再快炒 1 分钟，堪比大厨上浆的滑嫩口感。',
+    steps: [
+      '生大米蒸熟；生猪里脊切丝用一半薄盐生抽抓水腌 5 分钟，彩椒青椒切丝。',
+      '不粘锅下 5g 食用油中大火滑炒里脊丝变色盛出，留底油快炒彩椒丝断生。',
+      '肉丝回锅淋入剩余薄盐生抽大火翻匀 20 秒，盖在热米饭上即可。'
+    ],
+    ingredients: [
+      { foodId: 'raw-pork-tenderloin', role: 'protein', baseGrams: 180, minGrams: 120, maxGrams: 250 },
+      { foodId: 'raw-bell-pepper', role: 'veggie', baseGrams: 150 },
+      { foodId: 'raw-white-rice', role: 'carb', baseGrams: 75, minGrams: 40, maxGrams: 115 },
+      { foodId: 'cond-cooking-oil', role: 'fat', baseGrams: 5, minGrams: 3, maxGrams: 8 },
+      { foodId: 'cond-low-sodium-soy-sauce', role: 'seasoning', baseGrams: 10 }
+    ]
+  },
+  {
+    id: 'home-tomato-potato-beef',
+    title: '家常番茄土豆炖瘦牛肉配米饭',
+    athleteInspiration: '暖胃经典家常炖菜 · 高蛋白双碳水饱腹又解馋',
+    style: 'home_tasty',
+    dietTags: ['beef_lamb'],
+    scenario: 'pre_workout',
+    timingTag: 'pre_workout',
+    prepMinutes: 25,
+    antiDryTip: '瘦牛肉切 2cm 见方小块，冷水焯去血沫后与番茄块同炖 20 分钟，番茄果酸天然嫩化肉纤维，绵软入味。',
+    steps: [
+      '瘦牛肉切块冷水焯水沥干；土豆去皮切块，番茄切块；大米同步蒸熟。',
+      '锅内放 4g 橄榄油炒出番茄浓汁，下牛肉块、薄盐生抽与没过食材的清水小火炖 15 分钟。',
+      '加入土豆块继续炖 10 分钟至汤汁微浓，拌着热米饭吃香浓暖胃。'
+    ],
+    ingredients: [
+      { foodId: 'raw-lean-beef', role: 'protein', baseGrams: 180, minGrams: 120, maxGrams: 260 },
+      { foodId: 'raw-potato', role: 'carb', baseGrams: 150, minGrams: 80, maxGrams: 220 },
+      { foodId: 'raw-tomato', role: 'veggie', baseGrams: 180 },
+      { foodId: 'raw-white-rice', role: 'carb', baseGrams: 50, minGrams: 25, maxGrams: 85 },
+      { foodId: 'cond-olive-oil', role: 'fat', baseGrams: 4, minGrams: 2, maxGrams: 6 },
+      { foodId: 'cond-low-sodium-soy-sauce', role: 'seasoning', baseGrams: 10 }
+    ]
+  },
+  {
+    id: 'home-garlic-shrimp-vermicelli',
+    title: '蒜蓉粉丝蒸鲜虾仁配清焯生菜',
+    athleteInspiration: '广式酒楼人气硬菜家庭低脂版 · 极低脂鲜掉眉毛',
+    style: 'home_tasty',
+    dietTags: ['seafood'],
+    scenario: 'post_workout',
+    timingTag: 'post_workout',
+    prepMinutes: 14,
+    antiDryTip: '干粉丝温水泡软铺盘底吸收虾汁，鲜虾仁码在表面铺蒜蓉小米辣大火仅蒸 6 分钟，虾肉弹牙粉丝爽滑。',
+    steps: [
+      '干粉丝温水泡软剪段铺深盘底；鲜虾仁开背去线码在粉丝上，铺满蒜末与小米辣。',
+      '水开后大火隔水蒸 6 分钟，出锅淋薄盐生抽与少许芝麻香油激香。',
+      '同步将鲜生菜沸水清焯 30 秒沥干配盘，高蛋白极低脂练后也绝配。'
+    ],
+    ingredients: [
+      { foodId: 'raw-shrimp', role: 'protein', baseGrams: 200, minGrams: 130, maxGrams: 280 },
+      { foodId: 'raw-dry-rice-noodles', role: 'carb', baseGrams: 70, minGrams: 40, maxGrams: 110 },
+      { foodId: 'raw-lettuce', role: 'veggie', baseGrams: 150 },
+      { foodId: 'cond-fresh-aromatics', role: 'seasoning', baseGrams: 10 },
+      { foodId: 'cond-low-sodium-soy-sauce', role: 'seasoning', baseGrams: 10 },
+      { foodId: 'cond-sesame-oil', role: 'fat', baseGrams: 3, minGrams: 2, maxGrams: 5 }
+    ]
+  },
+  {
+    id: 'home-tofu-mushroom-chicken',
+    title: '北豆腐鲜香菇滑鸡胸煲配糙米饭',
+    athleteInspiration: '动植物双蛋白家常鲜煲 · 香菇提鲜让鸡胸不再寡淡',
+    style: 'home_tasty',
+    dietTags: ['poultry_egg'],
+    scenario: 'pre_workout',
+    timingTag: 'pre_workout',
+    prepMinutes: 18,
+    antiDryTip: '鸡胸切薄片与鲜香菇、北豆腐小火加盖微焖 6 分钟，吸收菌菇鲜汁与蚝油醇香，豆腐软嫩鸡肉多汁。',
+    steps: [
+      '生糙米提前浸泡蒸熟；北豆腐切厚片，鲜香菇切片，鸡胸肉切薄片用少许蚝油抓匀。',
+      '砂锅或不粘锅抹 3g 橄榄油煎香香菇片与豆腐块，加入半碗清水与剩余蚝油煮沸。',
+      '平铺滑入鸡胸片加盖中小火焖煮 5 分钟至熟透，配糙米饭一起吃鲜美饱腹。'
+    ],
+    ingredients: [
+      { foodId: 'raw-chicken-breast', role: 'protein', baseGrams: 150, minGrams: 100, maxGrams: 220 },
+      { foodId: 'soy-firm-tofu', role: 'protein', baseGrams: 120, minGrams: 80, maxGrams: 180 },
+      { foodId: 'raw-shiitake-mushroom', role: 'veggie', baseGrams: 100 },
+      { foodId: 'raw-brown-rice', role: 'carb', baseGrams: 65, minGrams: 35, maxGrams: 100 },
+      { foodId: 'cond-oyster-sauce', role: 'seasoning', baseGrams: 10 },
+      { foodId: 'cond-olive-oil', role: 'fat', baseGrams: 3, minGrams: 2, maxGrams: 5 }
+    ]
+  },
+  {
+    id: 'home-shrimp-mushroom-buckwheat',
+    title: '鲜虾仁口蘑娃娃菜鲜汤荞麦面',
+    athleteInspiration: '10分钟一锅出家常鲜汤面 · 口蘑吊出奶白高汤零负担',
+    style: 'home_tasty',
+    dietTags: ['seafood'],
+    scenario: 'post_workout',
+    timingTag: 'post_workout',
+    prepMinutes: 12,
+    antiDryTip: '口蘑切片干锅煸出汁水后再冲入开水，无需高汤料就能煮出鲜甜汤底；虾仁最后 90 秒下锅保持脆弹。',
+    steps: [
+      '口蘑切片干锅小火焙香出汁，冲入足量开水下娃娃菜煮沸 2 分钟。',
+      '下入干荞麦面煮约 4 分钟至软韧，加入食盐调味。',
+      '最后下鲜虾仁烫煮 90 秒变红即关火，出锅点 2g 芝麻香油提香。'
+    ],
+    ingredients: [
+      { foodId: 'raw-shrimp', role: 'protein', baseGrams: 200, minGrams: 130, maxGrams: 280 },
+      { foodId: 'raw-dry-buckwheat-noodles', role: 'carb', baseGrams: 75, minGrams: 40, maxGrams: 115 },
+      { foodId: 'raw-button-mushroom', role: 'veggie', baseGrams: 100 },
+      { foodId: 'raw-napa-cabbage', role: 'veggie', baseGrams: 150 },
+      { foodId: 'cond-table-salt', role: 'seasoning', baseGrams: 1.5 },
+      { foodId: 'cond-sesame-oil', role: 'fat', baseGrams: 2, minGrams: 1, maxGrams: 4 }
+    ]
+  },
+  {
+    id: 'home-beef-broccoli-rice',
+    title: '家常蒜香西兰花滑炒牛肉片配米饭',
+    athleteInspiration: '经典中餐馆必点减脂复刻 · 菲力嫩片配爽脆西兰花',
+    style: 'home_tasty',
+    dietTags: ['beef_lamb'],
+    scenario: 'monster_mash',
+    timingTag: 'regular',
+    prepMinutes: 14,
+    antiDryTip: '牛里脊逆纹切薄片，加薄盐生抽抓匀后热锅仅快炒 45 秒出锅，配提前焯熟的西兰花合炒，绝不老柴。',
+    steps: [
+      '生大米蒸熟；西兰花切小朵沸水焯 90 秒沥干，牛里脊切薄片用薄盐生抽抓腌 5 分钟。',
+      '不粘锅下 4g 橄榄油爆香蒜末，大火滑炒牛肉片 45 秒变色立刻倒入西兰花。',
+      '大火翻炒 20 秒裹匀鲜汁出锅，盖在热米饭旁一盘搞定优质蛋白与蔬菜。'
+    ],
+    ingredients: [
+      { foodId: 'raw-beef-tenderloin', role: 'protein', baseGrams: 170, minGrams: 110, maxGrams: 240 },
+      { foodId: 'raw-broccoli', role: 'veggie', baseGrams: 160 },
+      { foodId: 'raw-white-rice', role: 'carb', baseGrams: 75, minGrams: 40, maxGrams: 115 },
+      { foodId: 'cond-olive-oil', role: 'fat', baseGrams: 4, minGrams: 2, maxGrams: 6 },
+      { foodId: 'cond-low-sodium-soy-sauce', role: 'seasoning', baseGrams: 10 },
+      { foodId: 'cond-fresh-aromatics', role: 'seasoning', baseGrams: 6 }
+    ]
+  },
+  {
+    id: 'home-egg-pork-noodle-soup',
+    title: '早午餐8分钟·荷包蛋瘦肉菠菜清汤面',
+    athleteInspiration: '中式家常治愈清汤面 · 零油炸快手高蛋白早午餐',
+    style: 'home_tasty',
+    dietTags: ['poultry_egg', 'pork'],
+    scenario: 'quick_breakfast',
+    timingTag: 'regular',
+    prepMinutes: 8,
+    antiDryTip: '水微沸时转小火贴水面打入整颗鸡蛋焖 2 分钟做无油水波荷包蛋，瘦肉片滚水下锅 40 秒即熟嫩滑不柴。',
+    steps: [
+      '锅中烧开清水转微沸，贴水面打入鸡蛋小火焖 2 分钟定型成水波荷包蛋。',
+      '下入干挂面煮 3 分钟，碗底提前放薄盐生抽与 2g 芝麻香油冲入一勺面汤。',
+      '出锅前 1 分钟放入猪里脊薄片与鲜菠菜烫熟，连汤盛入碗中即可享用。'
+    ],
+    ingredients: [
+      { foodId: 'raw-whole-egg', role: 'protein', baseGrams: 50, minGrams: 50, maxGrams: 100 },
+      { foodId: 'raw-pork-tenderloin', role: 'protein', baseGrams: 130, minGrams: 80, maxGrams: 200 },
+      { foodId: 'raw-dry-noodles', role: 'carb', baseGrams: 75, minGrams: 40, maxGrams: 115 },
+      { foodId: 'raw-spinach', role: 'veggie', baseGrams: 120 },
+      { foodId: 'cond-low-sodium-soy-sauce', role: 'seasoning', baseGrams: 10 },
+      { foodId: 'cond-sesame-oil', role: 'fat', baseGrams: 2, minGrams: 1, maxGrams: 4 }
+    ]
+  },
+  {
+    id: 'home-airfryer-drumstick-sweetpotato',
+    title: '空气炸锅嫩烤去皮鸡腿配香甜红薯与黄瓜',
+    athleteInspiration: '懒人零油烟空气炸锅神菜 · 去皮鸡腿比鸡胸嫩十倍',
+    style: 'home_tasty',
+    dietTags: ['poultry_egg'],
+    scenario: 'low_carb_cut',
+    timingTag: 'regular',
+    prepMinutes: 18,
+    antiDryTip: '去皮鸡腿肉自带恰到好处的肌间嫩度，用薄盐生抽和孜然黑胡椒抓腌 10 分钟，空气炸锅 185°C 烤 14 分钟外焦里嫩。',
+    steps: [
+      '去皮鸡腿肉划花刀，用薄盐生抽与孜然黑胡椒粉抓匀腌 10 分钟；红薯切厚块。',
+      '空气炸锅 185°C 放入鸡腿肉与红薯块同烤 14 分钟，中途翻面一次至表皮微焦。',
+      '鲜黄瓜洗净切条或拍块配盘解腻，无需一滴额外食用油也能吃出烧烤满足感。'
+    ],
+    ingredients: [
+      { foodId: 'raw-skinless-chicken-thigh', role: 'protein', baseGrams: 200, minGrams: 130, maxGrams: 280 },
+      { foodId: 'raw-sweet-potato', role: 'carb', baseGrams: 180, minGrams: 90, maxGrams: 280 },
+      { foodId: 'raw-cucumber', role: 'veggie', baseGrams: 150 },
+      { foodId: 'cond-low-sodium-soy-sauce', role: 'seasoning', baseGrams: 10 },
+      { foodId: 'cond-dry-spices', role: 'seasoning', baseGrams: 2 }
+    ]
+  },
+  {
+    id: 'home-toast-egg-soymilk',
+    title: '国民快手早餐·全麦吐司煎蛋配无糖豆浆',
+    athleteInspiration: '5分钟上班族国民健康早餐 · 超市便利店轻松买齐',
+    style: 'home_tasty',
+    dietTags: ['poultry_egg'],
+    scenario: 'quick_breakfast',
+    timingTag: 'regular',
+    prepMinutes: 5,
+    antiDryTip: '平底锅喷 2 秒橄榄油小火盖盖焖煎双蛋，蛋白边缘微脆蛋黄流心，夹在烤脆全麦吐司与番茄片里超满足。',
+    steps: [
+      '不粘锅喷少许橄榄油小火煎熟鸡蛋，番茄切片备用。',
+      '全麦吐司用干锅或烤面包机烤至微脆，夹入煎蛋与鲜番茄片做成开放三明治。',
+      '搭配一杯温热无糖豆浆，5 分钟补齐优质动植物蛋白与复合碳水。'
+    ],
+    ingredients: [
+      { foodId: 'staple-wholewheat-bread', role: 'carb', baseGrams: 90, minGrams: 60, maxGrams: 140 },
+      { foodId: 'raw-whole-egg', role: 'protein', baseGrams: 100, minGrams: 50, maxGrams: 150 },
+      { foodId: 'soy-unsweetened-milk', role: 'protein', baseGrams: 350, minGrams: 250, maxGrams: 500 },
+      { foodId: 'raw-tomato', role: 'veggie', baseGrams: 120 },
+      { foodId: 'cond-olive-oil-spray', role: 'fat', baseGrams: 2 }
     ]
   }
 ];
@@ -632,7 +913,8 @@ function scoreRecipePlan(
   } else if (scaleToGap) {
     matchReason = `按今日缺口精算：补蛋白 ${totals.proteinG}g · 碳水 ${totals.carbsG}g · ${fatDesc}`;
   } else {
-    matchReason = `标准备赛配比：蛋白 ${totals.proteinG}g · 碳水 ${totals.carbsG}g · ${fatDesc}`;
+    const label = recipe.style === 'home_tasty' ? '家常均衡配比' : '标准备赛配比';
+    matchReason = `${label}：蛋白 ${totals.proteinG}g · 碳水 ${totals.carbsG}g · ${fatDesc}`;
   }
 
   return { matchScore, matchReason };
@@ -645,11 +927,32 @@ export function recommendMealsForGap(params: {
   remainingSodiumMg: number;
   scenario: RecipeScenario;
   scaleToGap: boolean;
+  styleFilter?: RecipeStyleFilter;
+  excludeTags?: RecipeExcludeTag[];
+  excludedRecipeIds?: string[];
 }): RecommendedRecipePlan[] {
-  const candidates =
-    params.scenario === 'all'
-      ? IFBB_PREP_RECIPES
-      : IFBB_PREP_RECIPES.filter((recipe) => recipe.scenario === params.scenario);
+  const styleFilter = params.styleFilter ?? 'all';
+  const excludeTags = params.excludeTags ?? [];
+  const excludedIdSet = new Set(params.excludedRecipeIds ?? []);
+
+  const candidates = IFBB_PREP_RECIPES.filter((recipe) => {
+    if (params.scenario !== 'all' && recipe.scenario !== params.scenario) {
+      return false;
+    }
+    if (styleFilter !== 'all' && recipe.style !== styleFilter) {
+      return false;
+    }
+    if (excludedIdSet.size > 0 && excludedIdSet.has(recipe.id)) {
+      return false;
+    }
+    if (
+      excludeTags.length > 0 &&
+      recipe.dietTags.some((tag) => excludeTags.includes(tag as RecipeExcludeTag))
+    ) {
+      return false;
+    }
+    return true;
+  });
 
   const plans: RecommendedRecipePlan[] = candidates.map((recipe) => {
     const { gramsList, sodiumTrimmed } = computeIngredientGrams(recipe, params);

@@ -69,11 +69,14 @@ export function CoachAndSettingsPage({
   const dailyStatus = useLiveQuery(() => dailyStatusRepo.getByDate(selectedDate), [selectedDate]);
   const messages = useLiveQuery(() => chatRepo.listAll(), []) ?? [];
 
-  const carbDayType: CarbDayType = dailyStatus?.carbDayType ?? 'standard';
+  const carbCycleEnabled = Boolean(profile.enableCarbCycle);
+  const effectiveCarbDayType: CarbDayType = carbCycleEnabled
+    ? (dailyStatus?.carbDayType ?? 'standard')
+    : 'standard';
 
   const summary = useMemo(
-    () => summarizeDailyEnergy(profile, dailyMeals, dailyWorkouts, carbDayType),
-    [profile, dailyMeals, dailyWorkouts, carbDayType]
+    () => summarizeDailyEnergy(profile, dailyMeals, dailyWorkouts, effectiveCarbDayType),
+    [profile, dailyMeals, dailyWorkouts, effectiveCarbDayType]
   );
 
   useEffect(() => {
@@ -135,6 +138,7 @@ export function CoachAndSettingsPage({
         activityLevel: profile.activityLevel,
         goalType: profile.goalType,
         includeWorkoutInBudget: profile.includeWorkoutInBudget,
+        enableCarbCycle: profile.enableCarbCycle,
         targetCalories: Math.round(goals.targetCalories),
         targetProteinG: Math.round(goals.targetProteinG),
         targetCarbsG: Math.round(goals.targetCarbsG),
@@ -217,7 +221,7 @@ export function CoachAndSettingsPage({
           <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50 via-teal-50/70 to-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-emerald-900">
               <Flame className="h-4 w-4 text-emerald-600 shrink-0" />
-              {carbDayType !== 'standard' && (
+              {carbCycleEnabled && effectiveCarbDayType !== 'standard' && (
                 <span className="rounded-full bg-white/90 border border-emerald-200/80 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
                   {summary.effectiveTargets.shortLabel}
                 </span>
